@@ -1,0 +1,3 @@
+# 特定の拡張子を強制的にカウント対象（検出可能）にする例
+*.nim linguist-detectable=true
+*.c linguist-detectable=true
