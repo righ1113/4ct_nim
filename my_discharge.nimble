@@ -1,4 +1,4 @@
-packageName = "ct_discharge"
+packageName = "my_discharge"
 version = "0.1.0"
 author = "righ1113"
 description = "Four-color discharging proof checker"
