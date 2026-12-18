@@ -119,12 +119,10 @@ proc checkCondition(S: cstring, A: ptr tp_axle, sym: ptr tp_outlet, nosym: var c
    copyAxle(A + 1, A)
    if m > 0: # new lower bound
       if A.low[n] >= m or m > A.upp[n]:                             error("Invalid lower bound in condition", lineno)
-      A.upp[n] = m - 1
-      (A + 1).low[n] = m
+      (A.upp[n], (A + 1).low[n]) = (m - 1, m)
    else:     # new upper bound
       if A.low[n] > -m or -m >= A.upp[n]:                           error("Invalid upper bound in condition", lineno)
-      A.low[n] = 1 - m
-      (A + 1).upp[n] = -m
+      (A.low[n], (A + 1).upp[n]) = (1 - m, -m)
    # remember symmetry unless contains a fan vertex
    i = 0
    while i <= lev:
@@ -133,25 +131,16 @@ proc checkCondition(S: cstring, A: ptr tp_axle, sym: ptr tp_outlet, nosym: var c
    if good:
       # remember symmetry
       if nosym >= MAXSYM:                                           error("Too many symmetries", lineno)
-      T         = sym + nosym
-      nosym     = nosym + 1
-      T.number  = lineno
-      T.value   = 1
-      T.nolines = lev + 1
+      T = sym + nosym
+      nosym += 1
+      (T.number, T.value, T.nolines) = (lineno, cint(1), lev + 1)
       i = 0
       while i <= lev:
          T.pos[i] = cond[i].n
-         if cond[i].m > 0:
-            T.low[i] = cond[i].m
-            T.upp[i] = INFTY
-         else:
-            T.low[i] = 5
-            T.upp[i] = -cond[i].m
+         if cond[i].m > 0: (T.low[i], T.upp[i]) = (cond[i].m, cint(INFTY))
+         else:             (T.low[i], T.upp[i]) = (cint(5), -cond[i].m)
          i += 1
-   cond[lev].n = n
-   cond[lev].m = m
-   cond[lev + 1].n = 0
-   cond[lev + 1].m = 0
+   (cond[lev].n, cond[lev].m, cond[lev + 1].n, cond[lev + 1].m) = (n, m, cint(0), cint(0))
 
 # *******************************************************************
 # *******************************************************************
