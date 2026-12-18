@@ -5,11 +5,15 @@ const
    # MAXSTR = 256
    MAXSYM = 50
    MAXLEV = 12
-   TACNAME: array[8, string] = [
+   TACNAME: array[12, string] = [
       "", "", "", "", "",
       "data/DiTactics05add.txt",
       "",
-      "data/present7.txt"]
+      "data/present7.txt",
+      "data/present8.txt",
+      "data/present9.txt",
+      "data/present10.txt",
+      "data/present11.txt"]
 
 # type definitions
 type
@@ -237,8 +241,7 @@ proc checkHubcap(A: ptr tp_axle, str: cstring, lineno: cint) =
       nouts = ReadOutlets(A, addr(outlet[0]))
       i = 0
       while i < nouts:
-         posout[i].T         = addr(outlet[i])
-         posout[i + nouts].T = addr(outlet[i])
+         (posout[i].T, posout[i + nouts].T) = (addr(outlet[i]), addr(outlet[i]))
          i += 1
       return
 
@@ -257,13 +260,11 @@ proc checkHubcap(A: ptr tp_axle, str: cstring, lineno: cint) =
    while i <= x[0]:
       j = 0
       while j < nouts:
-         posout[j].x = x[i]
-         s[j] = zero
+         (posout[j].x, s[j]) = (x[i], zero)
          j += 1
       if x[i] != y[i]:
          while j < 2 * nouts:
-            posout[j].x = y[i]
-            s[j] = zero
+            (posout[j].x, s[j]) = (y[i], zero)
             j += 1
       s[j] = edge # to indicate end of list
       checkBound(A, addr(posout[0]), s, v[i], 0, 0, lineno)
@@ -281,19 +282,17 @@ when isMainModule:
    var ch:         cstring
 
    echo("start.")
-   if paramCount() < 1: (echo("引数を指定してください 5 or 7"); quit(QuitFailure))
+   if paramCount() < 1: (echo("引数を指定してください 5 or 7 or 8 or 9 or 10 or 11"); quit(QuitFailure))
    let deg = parseInt(paramStr(1)) # ブロックの外なので後続のコードから使える
 
    # to open presentation file
    axles = cast[ptr tp_axle]  (c_malloc((MAXLEV + 1) * sizeof((tp_axle))))
    sym   = cast[ptr tp_outlet](c_malloc((MAXSYM + 1) * sizeof((tp_outlet))))
    if axles == nil or sym == nil: (echo("By far not enough memory"); quit(26))
-   axles.low[0] = cint(deg)
-   axles.upp[0] = cint(deg)
+   (axles.low[0], axles.upp[0]) = (cint(deg), cint(deg))
    i = 1
    while i <= 5 * deg:
-      axles.low[i] = 5
-      axles.upp[i] = INFTY
+      (axles.low[i], axles.upp[i]) = (cint(5), cint(INFTY))
       i += 1
    checkHubcap(axles, nil, 0)
    discard(reduce(nil, 0, 0)) # read rules, compute outlets
