@@ -29,7 +29,7 @@ type
       zero, forced, permitted, edge
 
 # prototype
-proc checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLETS + 1, SNum], maxch: cint, pos: cint, depth: cint, lineno: cint)
+func checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLETS + 1, SNum], maxch: cint, pos: cint, depth: cint, lineno: cint)
 # ポインタを 1要素分 進めるヘルパープロシージャを定義すると便利
 proc `+`[T](p: ptr T, offset: int): ptr T = cast[ptr T](cast[uint](p) + uint(offset * sizeof(T)))
 template `+=`[T](p: ptr T, offset: int) = (p = p + offset)
@@ -42,7 +42,7 @@ template ch_neq(ch: cstring) = (while ch[0] != ' ': ch = cast[cstring](cast[uint
 
 # **********************************************************************
 # **********************************************************************
-proc outletBase(A: ptr tp_axle, T: ptr tp_outlet, x: cint, num: OutletNum): bool =
+func outletBase(A: ptr tp_axle, T: ptr tp_outlet, x: cint, num: OutletNum): bool =
    var
       deg:  cint = A.low[0]
       i:    cint = 0
@@ -71,24 +71,24 @@ proc outletBase(A: ptr tp_axle, T: ptr tp_outlet, x: cint, num: OutletNum): bool
 #             outletForced
 # If (T,x) is enforced by A, then returns the value of T, otherwise 0
 # *******************************************************************
-proc outletForced(A: ptr tp_axle, T: ptr tp_outlet, x: cint): bool    = outletBase(A, T, x, forced)
+func outletForced(A: ptr tp_axle, T: ptr tp_outlet, x: cint): bool    = outletBase(A, T, x, forced)
 # *******************************************************************
 #             outletPermitted
 # If (T,x) is permitted by A, then returns the value of T, otherwise 0  checkBound() から一回呼ばれるだけ
 # *******************************************************************
-proc outletPermitted(A: ptr tp_axle, T: ptr tp_outlet, x: cint): bool = outletBase(A, T, x, permitted)
+func outletPermitted(A: ptr tp_axle, T: ptr tp_outlet, x: cint): bool = outletBase(A, T, x, permitted)
 # **********************************************************************
 #             reflForced
 # Returns the value of T if M is fan-free and every cartwheel compatible
 # with A is compatible with tau^(x-1)sigma M, where M is the axle
 # corresponding to T  checkSymmetry() から一回呼ばれるだけ
 # **********************************************************************
-proc reflForced(A: ptr tp_axle, T: ptr tp_outlet, x: cint): bool      = outletBase(A, T, x, refl)
+func reflForced(A: ptr tp_axle, T: ptr tp_outlet, x: cint): bool      = outletBase(A, T, x, refl)
 
 # ***********************************************************************
 #          checkSymmetry   Verifies symmetry line as described in [D]
 # ***********************************************************************
-proc checkSymmetry(S: cstring, A: ptr tp_axle, sym: ptr tp_outlet, nosym: cint, lineno: cint) =
+func checkSymmetry(S: cstring, A: ptr tp_axle, sym: ptr tp_outlet, nosym: cint, lineno: cint) =
    var k, epsilon, level, line, i: cint = 0
    var T: ptr tp_outlet = sym
    if c_sscanf(S, "%*s%d%d%d%d", addr(k), addr(epsilon), addr(level), addr(line)) != 4: error("Syntax error", lineno)
@@ -148,7 +148,7 @@ proc checkCondition(S: cstring, A: ptr tp_axle, sym: ptr tp_outlet, nosym: var c
 
 # *******************************************************************
 # *******************************************************************
-proc checkBound5Sub(AA: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLETS + 1, SNum], maxch: cint, pos2: cint, depth: cint, lineno: cint, sprime: var array[2 * MAXOUTLETS + 1, SNum], PO: ptr tp_posout) =
+func checkBound5Sub(AA: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLETS + 1, SNum], maxch: cint, pos2: cint, depth: cint, lineno: cint, sprime: var array[2 * MAXOUTLETS + 1, SNum], PO: ptr tp_posout) =
    var
       x:    cint = PO.x
       i:    cint = 0
@@ -174,7 +174,7 @@ proc checkBound5Sub(AA: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAX
 # ***********************************************************************
 #       checkBound    Verifies (H1)
 # ***********************************************************************
-proc checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLETS + 1, SNum], maxch: cint, pos: cint, depth: cint, lineno: cint) =
+func checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLETS + 1, SNum], maxch: cint, pos: cint, depth: cint, lineno: cint) =
    var i, forcedch, allowedch: cint = 0
    var sprime: array[2 * MAXOUTLETS + 1, SNum]
    var AA: ptr tp_axle
