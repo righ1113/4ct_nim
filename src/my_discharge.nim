@@ -197,7 +197,7 @@ func checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLE
       if not reduce(A, lineno, 1): error("Incorrect hubcap upper bound", lineno)
       return
 
-   # 5.
+   # 5. このアルゴリズムは「状態空間の深さ優先探索(バックトラック)」です。
    AA = cast[ptr tp_axle](c_malloc((MAXLEV + 1) * sizeof((tp_axle))))
    PO = posout + pos
    var pos2 = pos
