@@ -283,7 +283,7 @@ when isMainModule:
 
    echo("start.")
    if paramCount() < 1: (echo("引数を指定してください 5 or 7 or 8 or 9 or 10 or 11"); quit(QuitFailure))
-   let deg = parseInt(paramStr(1)) # ブロックの外なので後続のコードから使える
+   let deg = parseInt(paramStr(1))
 
    # to open presentation file
    axles = cast[ptr tp_axle]  (c_malloc((MAXLEV + 1) * sizeof((tp_axle))))
