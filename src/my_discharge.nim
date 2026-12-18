@@ -29,7 +29,7 @@ type
       zero, forced, permitted, edge
 
 # prototype
-func checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLETS + 1, SNum], maxch: cint, pos: cint, depth: cint, lineno: cint)
+func checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLETS + 1, SNum], maxch: cint, pos: cint, depth: cint, lineno: cint){.gcsafe, raises: [].}
 # ポインタを 1要素分 進めるヘルパープロシージャを定義すると便利
 proc `+`[T](p: ptr T, offset: int): ptr T = cast[ptr T](cast[uint](p) + uint(offset * sizeof(T)))
 template `+=`[T](p: ptr T, offset: int) = (p = p + offset)
