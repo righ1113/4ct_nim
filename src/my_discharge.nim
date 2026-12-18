@@ -107,11 +107,10 @@ func checkSymmetry(S: cstring, A: ptr tp_axle, sym: ptr tp_outlet, nosym: cint, 
 # ***********************************************************************
 #          checkCondition  Verifies condition line as described in [D]
 # ***********************************************************************
-proc checkCondition(S: cstring, A: ptr tp_axle, sym: ptr tp_outlet, nosym: var cint, lev: cint, lineno: cint) =
+func checkCondition(cond: var array[MAXLEV + 1, tp_cond], S: cstring, A: ptr tp_axle, sym: ptr tp_outlet, nosym: var cint, lev: cint, lineno: cint) =
    var n, m, i, j: cint
    let deg:  cint = A.low[0]
    var good: bool = true
-   var cond {.global.}: array[MAXLEV + 1, tp_cond]
    var T: ptr tp_outlet
 
    if c_sscanf(S, "%*s%d%d", addr(n), addr(m)) != 2:                error("Syntax error", lineno)
@@ -280,6 +279,7 @@ when isMainModule:
    var sym:        ptr tp_outlet
    var i, lineno:  cint
    var ch:         cstring
+   var cond:       array[MAXLEV + 1, tp_cond]
 
    echo("start.")
    if paramCount() < 1: (echo("引数を指定してください 5 or 7 or 8 or 9 or 10 or 11"); quit(QuitFailure))
@@ -315,7 +315,7 @@ when isMainModule:
       of 'H':
          checkHubcap(A, cstring(line), lineno)
       of 'C':
-         checkCondition(ch, A, sym, nosym, lev, lineno)
+         checkCondition(cond, ch, A, sym, nosym, lev, lineno)
          lev += 1
          continue
       of '5', '7', '8', '9', '1': continue
