@@ -155,7 +155,7 @@ func copyS(sprime: var array[2 * MAXOUTLETS + 1, SNum], s: array[2 * MAXOUTLETS 
 # ***********************************************************************
 #       checkBound    Verifies (H1)
 # ***********************************************************************
-func checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLETS + 1, SNum], maxch: cint, pos: cint, depth: cint, lineno: cint) =
+func checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLETS + 1, SNum], maxch: cint, pos: cint, depth: cint, lineno: cint){.gcsafe, raises: [].} =
    var i, forcedch, allowedch: cint = 0
    var sprime: array[2 * MAXOUTLETS + 1, SNum]
    var AA: ptr tp_axle
