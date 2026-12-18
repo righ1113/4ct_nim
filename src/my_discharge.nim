@@ -28,8 +28,6 @@ type
    SNum = enum
       zero, forced, permitted, edge
 
-# prototype
-func checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLETS + 1, SNum], maxch: cint, pos: cint, depth: cint, lineno: cint){.gcsafe, raises: [].}
 # ポインタを 1要素分 進めるヘルパープロシージャを定義すると便利
 proc `+`[T](p: ptr T, offset: int): ptr T = cast[ptr T](cast[uint](p) + uint(offset * sizeof(T)))
 template `+=`[T](p: ptr T, offset: int) = (p = p + offset)
@@ -147,28 +145,12 @@ func checkCondition(cond: var array[MAXLEV + 1, tp_cond], S: cstring, A: ptr tp_
 
 # *******************************************************************
 # *******************************************************************
-func checkBound5Sub(AA: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLETS + 1, SNum], maxch: cint, pos2: cint, depth: cint, lineno: cint, sprime: var array[2 * MAXOUTLETS + 1, SNum], PO: ptr tp_posout) =
-   var
-      x:    cint = PO.x
-      i:    cint = 0
-      good: bool = true
-
-   # accepting positioned outlet PO, computing AA
-   if not outletBase(AA, PO.T, x, bound): error("Unexpected error 321", lineno)
-
-   # Check if a previously rejected positioned outlet is forced to apply
-   i = 0
-   while i < pos2:
-      if s[i] == permitted and outletForced(AA, (posout + i).T, (posout + i).x): (good = false; break)
+func copyS(sprime: var array[2 * MAXOUTLETS + 1, SNum], s: array[2 * MAXOUTLETS + 1, SNum]) =
+   var i: cint = 0
+   while true:
+      sprime[i] = s[i]
+      if sprime[i] == edge: return
       i += 1
-   if good:
-      i = 0
-      while true:
-         sprime[i] = s[i]
-         if sprime[i] == edge: break
-         i += 1
-      sprime[pos2] = forced
-      checkBound(AA, posout, sprime, maxch, pos2 + 1, depth + 1, lineno)
 
 # ***********************************************************************
 #       checkBound    Verifies (H1)
@@ -178,6 +160,7 @@ func checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLE
    var sprime: array[2 * MAXOUTLETS + 1, SNum]
    var AA: ptr tp_axle
    var PO: ptr tp_posout = posout
+   var good: bool
 
    # 1. compute forced and permitted rules, allowedch, forcedch, update s
    while s[i] != edge:
@@ -204,9 +187,19 @@ func checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLE
    while s[pos2] != edge:
       if bool(s[pos2]) or PO.T.value < 0: (pos2 += 1; PO += 1; continue)
 
-      # sub  この部分を消してもプログラムは成功する ⇒ PO をいじっている訳ではない
       copyAxle(AA, A)
-      checkBound5Sub(AA, posout, s, maxch, pos2, depth, lineno, sprime, PO)
+      # accepting positioned outlet PO, computing AA
+      if not outletBase(AA, PO.T, PO.x, bound): error("Unexpected error 321", lineno)
+
+      # Check if a previously rejected positioned outlet is forced to apply
+      (i, good) = (cint(0), true)
+      while i < pos2:
+         if s[i] == permitted and outletForced(AA, (posout + i).T, (posout + i).x): (good = false; break)
+         i += 1
+      if good:
+         copyS(sprime, s)
+         sprime[pos2] = forced
+         checkBound(AA, posout, sprime, maxch, pos2 + 1, depth + 1, lineno)
 
       s[pos2] = permitted
       allowedch -= PO.T.value
