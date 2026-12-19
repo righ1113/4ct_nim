@@ -32,7 +32,7 @@ type
 proc `+`[T](p: ptr T, offset: int): ptr T = cast[ptr T](cast[uint](p) + uint(offset * sizeof(T)))
 template `+=`[T](p: ptr T, offset: int) = (p = p + offset)
 proc c_malloc(size: uint): pointer               {.importc: "malloc", header: "<stdlib.h>".}
-proc c_free(p: ptr)                              {.importc: "free",   header: "<stdlib.h>".}
+proc c_free(p: pointer)                          {.importc: "free",   header: "<stdlib.h>".}
 proc c_sscanf(s: cstring, format: cstring): cint {.importc: "sscanf", header: "<stdio.h>", varargs.}
 # proc c_printf(            format: cstring): cint {.importc: "printf", header: "<stdio.h>", varargs.}
 template  ch_eq(ch: cstring) = (while ch[0] == ' ': ch = cast[cstring](cast[uint](ch) + 1))
