@@ -1,5 +1,19 @@
-#include "readreduce.h"
 #include <stdlib.h>
+#include <stdbool.h>
+#include "readutil.h"
+#include "readconf.h"
+#define UNAVSET    "data/unavoidable.txt" /* file containing unav set */
+#define CONFS      640               /* max number of configurations */
+#define MAXELIST   134               /* length of edgelist[a][b] */
+#define MAXASTACK  5                 /* max height of Astack (see "reduce") */
+typedef struct {
+  int u;
+  int v;
+  int z;
+  int xi;
+} tp_query;
+typedef tp_query tp_question[VERTS];
+typedef int tp_edgelist[12][9][MAXELIST];
 
 /*********************************************************************
         GetQuestion
