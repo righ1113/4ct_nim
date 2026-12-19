@@ -147,7 +147,7 @@ func checkCondition(cond: var array[MAXLEV + 1, tp_cond], S: cstring, A: ptr tp_
 # *******************************************************************
 func copyS(sprime: ptr SNum, s: ptr SNum) =
    var i: int = 0
-   while true:
+   while i < 2 * MAXOUTLETS + 1:
       (sprime + i)[] = (s + i)[]
       if (sprime + i)[] == edge: return
       i += 1
@@ -277,6 +277,9 @@ when isMainModule:
    echo("start.")
    if paramCount() < 1: (echo("引数を指定してください 5 or 7 or 8 or 9 or 10 or 11"); quit(QuitFailure))
    let deg = parseInt(paramStr(1))
+   case deg
+   of 5, 7, 8, 9, 10, 11: discard
+   else:                  error("deg error.", 0)
 
    # to open presentation file
    axles = cast[ptr tp_axle]  (c_malloc((MAXLEV + 1) * sizeof((tp_axle))))
