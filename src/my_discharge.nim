@@ -41,10 +41,9 @@ template ch_neq(ch: cstring) = (while ch[0] != ' ': ch = cast[cstring](cast[uint
 # **********************************************************************
 # **********************************************************************
 func outletBase(A: ptr tp_axle, T: ptr tp_outlet, x: cint, num: OutletNum): bool =
-   var
-      deg:  cint = A.low[0]
-      i:    cint = 0
-      p, q: cint
+   let deg:     cint = A.low[0]
+   var i, p, q: cint
+
    while i < T.nolines:
       p = T.pos[i]
       p = if (x - 1) + (p - 1) mod deg < deg: p + (x - 1) else: p + (x - 1) - deg
@@ -87,8 +86,10 @@ func reflForced(A: ptr tp_axle, T: ptr tp_outlet, x: cint): bool      = outletBa
 #          checkSymmetry   Verifies symmetry line as described in [D]
 # ***********************************************************************
 func checkSymmetry(S: cstring, A: ptr tp_axle, sym: ptr tp_outlet, nosym: cint, lineno: cint) =
-   var k, epsilon, level, line, i: cint = 0
-   var T: ptr tp_outlet = sym
+   var
+      k, epsilon, level, line, i: cint
+      T:                          ptr tp_outlet = sym
+
    if c_sscanf(S, "%*s%d%d%d%d", addr(k), addr(epsilon), addr(level), addr(line)) != 4: error("Syntax error", lineno)
    if k < 0 or k > A.low[0] or epsilon < 0 or epsilon > 1:                              error("Illegal symmetry", lineno)
    while i < nosym:
@@ -106,10 +107,11 @@ func checkSymmetry(S: cstring, A: ptr tp_axle, sym: ptr tp_outlet, nosym: cint, 
 #          checkCondition  Verifies condition line as described in [D]
 # ***********************************************************************
 func checkCondition(cond: var array[MAXLEV + 1, tp_cond], S: cstring, A: ptr tp_axle, sym: ptr tp_outlet, nosym: var cint, lev: cint, lineno: cint) =
-   var n, m, i, j: cint
-   let deg:  cint = A.low[0]
-   var good: bool = true
-   var T: ptr tp_outlet
+   let deg: cint = A.low[0]
+   var
+      n, m, i, j: cint
+      good:       bool = true
+      T:          ptr tp_outlet
 
    if c_sscanf(S, "%*s%d%d", addr(n), addr(m)) != 2:                error("Syntax error", lineno)
    if n < 1 or n > 5 * deg:                                         error("Invalid vertex in condition", lineno)
@@ -127,7 +129,7 @@ func checkCondition(cond: var array[MAXLEV + 1, tp_cond], S: cstring, A: ptr tp_
    # remember symmetry unless contains a fan vertex
    i = 0
    while i <= lev:
-      if cond[i].n > 2 * deg or cond[i].n < 1: good = false
+      if cond[i].n > 2 * deg or cond[i].n < 1: (good = false; break)
       i += 1
    if good:
       # remember symmetry
@@ -146,7 +148,8 @@ func checkCondition(cond: var array[MAXLEV + 1, tp_cond], S: cstring, A: ptr tp_
 # *******************************************************************
 # *******************************************************************
 func copyS(sprime: ptr SNum, s: ptr SNum) =
-   var i: int = 0
+   var i: int
+
    while i < 2 * MAXOUTLETS + 1:
       (sprime + i)[] = (s + i)[]
       if (sprime + i)[] == edge: return
@@ -156,11 +159,12 @@ func copyS(sprime: ptr SNum, s: ptr SNum) =
 #       checkBound    Verifies (H1)
 # ***********************************************************************
 func checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLETS + 1, SNum], maxch: cint, pos: cint, depth: cint, lineno: cint){.gcsafe, raises: [].} =
-   var i, forcedch, allowedch: cint = 0
-   var sprime: array[2 * MAXOUTLETS + 1, SNum]
-   var AA: ptr tp_axle
-   var PO: ptr tp_posout = posout
-   var good: bool
+   var
+      i, forcedch, allowedch: cint
+      sprime:                 array[2 * MAXOUTLETS + 1, SNum]
+      AA:                     ptr tp_axle
+      PO:                     ptr tp_posout = posout
+      good:                   bool
 
    # 1. compute forced and permitted rules, allowedch, forcedch, update s
    while s[i] != edge:
@@ -221,13 +225,14 @@ func checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLE
 # If str!=NULL it verifies hubcap line as described in [D]
 # ************************************************************************
 proc checkHubcap(A: ptr tp_axle, str: cstring, lineno: cint) =
-   var ch:      cstring = str
-   var x, y, v: array[MAXVAL + 2, cint]
-   var i, j:    int
-   var s:       array[2 * MAXOUTLETS + 1, SNum]
-   var outlet {.global.}: array[MAXOUTLETS, tp_outlet]
-   var nouts  {.global.}: cint
-   var posout {.global.}: array[2 * MAXOUTLETS, tp_posout]
+   var
+      i, j:              int
+      ch:                cstring = str
+      x, y, v:           array[MAXVAL + 2, cint]
+      s:                 array[2 * MAXOUTLETS + 1, SNum]
+      outlet {.global.}: array[MAXOUTLETS, tp_outlet]
+      nouts  {.global.}: cint
+      posout {.global.}: array[2 * MAXOUTLETS, tp_posout]
 
    if str == nil:
       nouts = ReadOutlets(A, addr(outlet[0]))
@@ -267,16 +272,16 @@ proc checkHubcap(A: ptr tp_axle, str: cstring, lineno: cint) =
 # Intializes, then reads input lines one by one and takes appropriate action
 # *************************************************************************
 when isMainModule:
-   var lev, nosym: cint
-   var axles, A:   ptr tp_axle
-   var sym:        ptr tp_outlet
-   var i, lineno:  cint
-   var ch:         cstring
-   var cond:       array[MAXLEV + 1, tp_cond]
+   var
+      lev, nosym, i, lineno: cint
+      axles, A:              ptr tp_axle
+      sym:                   ptr tp_outlet
+      cond:                  array[MAXLEV + 1, tp_cond]
+      ch:                    cstring
 
    echo("start.")
    if paramCount() < 1: (echo("引数を指定してください 5 or 7 or 8 or 9 or 10 or 11"); quit(QuitFailure))
-   let deg = parseInt(paramStr(1))
+   let deg = cint(parseInt(paramStr(1)))
    case deg
    of 5, 7, 8, 9, 10, 11: discard
    else:                  error("deg error.", 0)
@@ -285,7 +290,7 @@ when isMainModule:
    axles = cast[ptr tp_axle]  (c_malloc((MAXLEV + 1) * sizeof((tp_axle))))
    sym   = cast[ptr tp_outlet](c_malloc((MAXSYM + 1) * sizeof((tp_outlet))))
    if axles == nil or sym == nil: (echo("By far not enough memory"); quit(26))
-   (axles.low[0], axles.upp[0]) = (cint(deg), cint(deg))
+   (axles.low[0], axles.upp[0]) = (deg, deg)
    i = 1
    while i <= 5 * deg:
       (axles.low[i], axles.upp[i]) = (cint(5), cint(INFTY))
