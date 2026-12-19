@@ -145,11 +145,11 @@ func checkCondition(cond: var array[MAXLEV + 1, tp_cond], S: cstring, A: ptr tp_
 
 # *******************************************************************
 # *******************************************************************
-func copyS(sprime: var array[2 * MAXOUTLETS + 1, SNum], s: array[2 * MAXOUTLETS + 1, SNum]) =
-   var i: cint = 0
+func copyS(sprime: ptr SNum, s: ptr SNum) =
+   var i: int = 0
    while true:
-      sprime[i] = s[i]
-      if sprime[i] == edge: return
+      (sprime + i)[] = (s + i)[]
+      if (sprime + i)[] == edge: return
       i += 1
 
 # ***********************************************************************
@@ -197,7 +197,7 @@ func checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLE
          if s[i] == permitted and outletForced(AA, (posout + i).T, (posout + i).x): (good = false; break)
          i += 1
       if good:
-         copyS(sprime, s)
+         copyS(addr(sprime[0]), addr(s[0]))
          sprime[pos2] = forced
          checkBound(AA, posout, sprime, maxch, pos2 + 1, depth + 1, lineno)
 
