@@ -41,10 +41,10 @@ template ch_neq(ch: cstring) = (while ch[0] != ' ': ch = cast[cstring](cast[uint
 # **********************************************************************
 # **********************************************************************
 func outletBase(A: ptr tp_axle, T: ptr tp_outlet, x: cint, num: OutletNum): bool =
-   let deg:     cint = A.low[0]
-   var i, p, q: cint
+   let deg:  cint = A.low[0]
+   var p, q: cint
 
-   while i < T.nolines:
+   for i in 0..<T.nolines:
       p = T.pos[i]
       p = if (x - 1) + (p - 1) mod deg < deg: p + (x - 1) else: p + (x - 1) - deg
       case num
@@ -62,7 +62,6 @@ func outletBase(A: ptr tp_axle, T: ptr tp_outlet, x: cint, num: OutletNum): bool
          if T.low[i] > A.low[p]: A.low[p] = T.low[i]
          if T.upp[i] < A.upp[p]: A.upp[p] = T.upp[i]
          if A.low[p] > A.upp[p]: return false
-      i += 1
    return bool(T.value)
 # *******************************************************************
 #             outletForced
@@ -87,16 +86,15 @@ func reflForced(A: ptr tp_axle, T: ptr tp_outlet, x: cint): bool      = outletBa
 # ***********************************************************************
 func checkSymmetry(S: cstring, A: ptr tp_axle, sym: ptr tp_outlet, nosym: cint, lineno: cint) =
    var
-      k, epsilon, level, line, i: cint
-      T:                          ptr tp_outlet = sym
+      k, epsilon, level, line, ii: cint
+      T:                           ptr tp_outlet = sym
 
    if c_sscanf(S, "%*s%d%d%d%d", addr(k), addr(epsilon), addr(level), addr(line)) != 4: error("Syntax error", lineno)
    if k < 0 or k > A.low[0] or epsilon < 0 or epsilon > 1:                              error("Illegal symmetry", lineno)
-   while i < nosym:
-      if T.number == line: break
-      i += 1
+   for i in 0..<nosym:
+      if T.number == line: (ii = i; break)
       T += 1
-   if i >= nosym:                                                                       error("No symmetry as requested", lineno)
+   if ii >= nosym:                                                                      error("No symmetry as requested", lineno)
    if T.nolines != level + 1:                                                           error("Level mismatch", lineno)
    if epsilon == 0:
       if not outletForced(A, T, k + 1):                                                 error("Invalid symmetry", lineno)
@@ -127,33 +125,26 @@ func checkCondition(cond: var array[MAXLEV + 1, tp_cond], S: cstring, A: ptr tp_
       if A.low[n] > -m or -m >= A.upp[n]:                           error("Invalid upper bound in condition", lineno)
       (A.low[n], (A + 1).upp[n]) = (1 - m, -m)
    # remember symmetry unless contains a fan vertex
-   i = 0
-   while i <= lev:
+   for i in 0..lev:
       if cond[i].n > 2 * deg or cond[i].n < 1: (good = false; break)
-      i += 1
    if good:
       # remember symmetry
       if nosym >= MAXSYM:                                           error("Too many symmetries", lineno)
       T = sym + nosym
       nosym += 1
       (T.number, T.value, T.nolines) = (lineno, cint(1), lev + 1)
-      i = 0
-      while i <= lev:
+      for i in 0..lev:
          T.pos[i] = cond[i].n
          if cond[i].m > 0: (T.low[i], T.upp[i]) = (cond[i].m, cint(INFTY))
          else:             (T.low[i], T.upp[i]) = (cint(5), -cond[i].m)
-         i += 1
    (cond[lev].n, cond[lev].m, cond[lev + 1].n, cond[lev + 1].m) = (n, m, cint(0), cint(0))
 
 # *******************************************************************
 # *******************************************************************
 func copyS(sprime: ptr SNum, s: ptr SNum) =
-   var i: int
-
-   while i < 2 * MAXOUTLETS + 1:
+   for i in 0..<(2 * MAXOUTLETS + 1):
       (sprime + i)[] = (s + i)[]
       if (sprime + i)[] == edge: return
-      i += 1
 
 # ***********************************************************************
 #       checkBound    Verifies (H1)
@@ -226,7 +217,7 @@ func checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLE
 # ************************************************************************
 proc checkHubcap(A: ptr tp_axle, str: cstring, lineno: cint) =
    var
-      i, j:              int
+      i:                 int     = 1
       ch:                cstring = str
       x, y, v:           array[MAXVAL + 2, cint]
       s:                 array[2 * MAXOUTLETS + 1, SNum]
@@ -236,14 +227,10 @@ proc checkHubcap(A: ptr tp_axle, str: cstring, lineno: cint) =
 
    if str == nil:
       nouts = ReadOutlets(A, addr(outlet[0]))
-      i = 0
-      while i < nouts:
-         (posout[i].T, posout[i + nouts].T) = (addr(outlet[i]), addr(outlet[i]))
-         i += 1
+      for i in 0..<nouts: (posout[i].T, posout[i + nouts].T) = (addr(outlet[i]), addr(outlet[i]))
       return
 
    ch_eq(ch); ch_neq(ch); ch_eq(ch); ch_neq(ch); ch_eq(ch)
-   i = 1
    while ch[0] != '\x00' and ch[0] != '\n':
       if i > MAXVAL: error("Too many hubcap elements", lineno)
       if c_sscanf(ch, "(%d,%d,%d)", (addr(x[0]) + i), (addr(y[0]) + i), (addr(v[0]) + i)) != 3:
@@ -253,19 +240,13 @@ proc checkHubcap(A: ptr tp_axle, str: cstring, lineno: cint) =
       i += 1
    x[0] = cint(i - 1)
 
-   i = 1
-   while i <= x[0]:
-      j = 0
-      while j < nouts:
-         (posout[j].x, s[j]) = (x[i], zero)
-         j += 1
+   for i in 1..x[0]:
+      for j in 0..<nouts: (posout[j].x, s[j]) = (x[i], zero)
       if x[i] != y[i]:
-         while j < 2 * nouts:
-            (posout[j].x, s[j]) = (y[i], zero)
-            j += 1
-      s[j] = edge # to indicate end of list
+         for j in nouts..<(2 * nouts): (posout[j].x, s[j]) = (y[i], zero)
+         s[2 * nouts] = edge # to indicate end of list
+      else: s[nouts] = edge
       checkBound(A, addr(posout[0]), s, v[i], 0, 0, lineno)
-      i += 1
 
 # ************************************************************************
 #          main
@@ -273,11 +254,11 @@ proc checkHubcap(A: ptr tp_axle, str: cstring, lineno: cint) =
 # *************************************************************************
 when isMainModule:
    var
-      lev, nosym, i, lineno: cint
-      axles, A:              ptr tp_axle
-      sym:                   ptr tp_outlet
-      cond:                  array[MAXLEV + 1, tp_cond]
-      ch:                    cstring
+      lev, nosym, lineno: cint
+      axles, A:           ptr tp_axle
+      sym:                ptr tp_outlet
+      cond:               array[MAXLEV + 1, tp_cond]
+      ch:                 cstring
 
    echo("start.")
    if paramCount() < 1: (echo("引数を指定してください 5 or 7 or 8 or 9 or 10 or 11"); quit(QuitFailure))
@@ -290,10 +271,8 @@ when isMainModule:
    sym   = cast[ptr tp_outlet](c_malloc((MAXSYM + 1) * sizeof((tp_outlet))))
    if axles == nil or sym == nil: (echo("By far not enough memory"); quit(26))
    (axles.low[0], axles.upp[0]) = (deg, deg)
-   i = 1
-   while i <= 5 * deg:
+   for i in 1..(5 * deg):
       (axles.low[i], axles.upp[i]) = (cint(5), cint(INFTY))
-      i += 1
    checkHubcap(axles, nil, 0)
    discard(reduce(nil, 0, 0))
 
