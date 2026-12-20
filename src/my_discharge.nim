@@ -26,7 +26,7 @@ type
    OutletNum = enum
       forced, permitted, refl, bound
    SNum = enum
-      zero, forced, permitted, edge
+      zero, plus, minus, edge
 
 # ポインタを 1要素分 進めるヘルパープロシージャを定義すると便利
 proc `+`[T](p: ptr T, offset: int): ptr T = cast[ptr T](cast[uint](p) + uint(offset * sizeof(T)))
@@ -168,10 +168,10 @@ func checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLE
 
    # 1. compute forced and permitted rules, allowedch, forcedch, update s
    while s[i] != edge:
-      if s[i] == forced: forcedch += PO.T.value
+      if s[i] == plus: forcedch += PO.T.value
       if s[i] == zero:
-         if          outletForced(A, PO.T, PO.x): (s[i] = forced; forcedch += PO.T.value)
-         elif not outletPermitted(A, PO.T, PO.x): s[i] = permitted
+         if          outletForced(A, PO.T, PO.x): (s[i] = plus; forcedch += PO.T.value)
+         elif not outletPermitted(A, PO.T, PO.x): s[i] = minus
          elif PO.T.value > 0:                     allowedch += PO.T.value
       i  += 1
       PO += 1
@@ -198,14 +198,14 @@ func checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLE
       # Check if a previously rejected positioned outlet is forced to apply
       (i, good) = (cint(0), true)
       while i < pos2:
-         if s[i] == permitted and outletForced(AA, (posout + i).T, (posout + i).x): (good = false; break)
+         if s[i] == minus and outletForced(AA, (posout + i).T, (posout + i).x): (good = false; break)
          i += 1
       if good:
          copyS(addr(sprime[0]), addr(s[0]))
-         sprime[pos2] = forced
+         sprime[pos2] = plus
          checkBound(AA, posout, sprime, maxch, pos2 + 1, depth + 1, lineno)
 
-      s[pos2] = permitted
+      s[pos2] = minus
       allowedch -= PO.T.value
       if forcedch + allowedch <= maxch:
          c_free(AA)
