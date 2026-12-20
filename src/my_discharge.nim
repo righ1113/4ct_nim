@@ -298,7 +298,7 @@ when isMainModule:
    checkHubcap(axles, nil, 0)
    discard(reduce(nil, 0, 0)) # read rules, compute outlets
 
-   # read unavoidable set
+   # read presentation file
    for line in lines(TACNAME[deg]):
       echo((lineno + 1), ": ", line)
       if line == "Q.E.D." and lev == -1: break
