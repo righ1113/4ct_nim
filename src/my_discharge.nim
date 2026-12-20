@@ -54,7 +54,7 @@ func outletBase(A: ptr tp_axle, T: ptr tp_outlet, x: cint, num: OutletNum): bool
       of permitted:
          if T.low[i] > A.upp[p] or T.upp[i] < A.low[p]: return false
       of refl:
-         if p < 1 or p > 2 * deg: return false
+         if p < 1 or p > 2 * deg:                       return false
          elif p <= deg:           q = deg - p + 1
          elif p < 2 * deg:        q = 3 * deg - p
          else:                    q = 2 * deg
@@ -62,7 +62,7 @@ func outletBase(A: ptr tp_axle, T: ptr tp_outlet, x: cint, num: OutletNum): bool
       of bound:
          if T.low[i] > A.low[p]: A.low[p] = T.low[i]
          if T.upp[i] < A.upp[p]: A.upp[p] = T.upp[i]
-         if A.low[p] > A.upp[p]: return false
+         if A.low[p] > A.upp[p]:                        return false
 # *******************************************************************
 #             outletForced
 # If (T,x) is enforced by A, then returns the value of T, otherwise 0
@@ -86,15 +86,18 @@ func reflForced(A: ptr tp_axle, T: ptr tp_outlet, x: cint): bool      = outletBa
 # ***********************************************************************
 func checkSymmetry(S: cstring, A: ptr tp_axle, sym: ptr tp_outlet, nosym: cint, lineno: cint) =
    var
-      k, epsilon, level, line, ii: cint
-      T:                           ptr tp_outlet = sym
+      k, epsilon, level, line: cint
+      ii:                      cint          = nosym
+      T:                       ptr tp_outlet = sym
 
    if c_sscanf(S, "%*s%d%d%d%d", addr(k), addr(epsilon), addr(level), addr(line)) != 4: error("Syntax error", lineno)
    if k < 0 or k > A.low[0] or epsilon < 0 or epsilon > 1:                              error("Illegal symmetry", lineno)
+
    for i in 0..<nosym:
       if T.number == line: (ii = i; break)
       T += 1
    if ii >= nosym:                                                                      error("No symmetry as requested", lineno)
+
    if T.nolines != level + 1:                                                           error("Level mismatch", lineno)
    if epsilon == 0:
       if not outletForced(A, T, k + 1):                                                 error("Invalid symmetry", lineno)
@@ -124,6 +127,7 @@ func checkCondition(cond: var array[MAXLEV + 1, tp_cond], S: cstring, A: ptr tp_
    else:     # new upper bound
       if A.low[n] > -m or -m >= A.upp[n]:                           error("Invalid upper bound in condition", lineno)
       (A.low[n], (A + 1).upp[n]) = (1 - m, -m)
+
    # remember symmetry unless contains a fan vertex
    for i in 0..lev:
       if cond[i].n > 2 * deg or cond[i].n < 1: (good = false; break)
@@ -137,6 +141,7 @@ func checkCondition(cond: var array[MAXLEV + 1, tp_cond], S: cstring, A: ptr tp_
          T.pos[i] = cond[i].n
          if cond[i].m > 0: (T.low[i], T.upp[i]) = (cond[i].m, cint(INFTY))
          else:             (T.low[i], T.upp[i]) = (cint(5), -cond[i].m)
+
    (cond[lev].n, cond[lev].m, cond[lev + 1].n, cond[lev + 1].m) = (n, m, cint(0), cint(0))
 
 # *******************************************************************
@@ -261,7 +266,7 @@ when isMainModule:
       ch:                 cstring
 
    echo("start.")
-   if paramCount() < 1: (echo("引数を指定してください 5 or 7 or 8 or 9 or 10 or 11"); quit(QuitFailure))
+   if paramCount() < 1:   error("引数を指定してください 5 or 7 or 8 or 9 or 10 or 11", 0)
    let deg = cint(parseInt(paramStr(1)))
    case deg
    of 5, 7, 8, 9, 10, 11: discard
