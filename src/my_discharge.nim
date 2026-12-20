@@ -189,7 +189,7 @@ func checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLE
    PO = posout + pos
    var pos2 = pos
    while s[pos2] != edge:
-      if bool(s[pos2]) or PO.T.value < 0: (pos2 += 1; PO += 1; continue)
+      if s[pos2] != zero or PO.T.value < 0: (pos2 += 1; PO += 1; continue)
 
       copyAxle(AA, A)
       # accepting positioned outlet PO, computing AA
@@ -301,7 +301,7 @@ when isMainModule:
    # read unavoidable set
    for line in lines(TACNAME[deg]):
       echo((lineno + 1), ": ", line)
-      if line == "Q.E.D.": break
+      if line == "Q.E.D." and lev == -1: break
       if lev >= MAXLEV: quit("", lineno)
       A = axles + lev
       lineno += 1
