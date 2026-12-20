@@ -286,7 +286,6 @@ when isMainModule:
    of 5, 7, 8, 9, 10, 11: discard
    else:                  error("deg error.", 0)
 
-   # to open presentation file
    axles = cast[ptr tp_axle]  (c_malloc((MAXLEV + 1) * sizeof((tp_axle))))
    sym   = cast[ptr tp_outlet](c_malloc((MAXSYM + 1) * sizeof((tp_outlet))))
    if axles == nil or sym == nil: (echo("By far not enough memory"); quit(26))
@@ -296,7 +295,7 @@ when isMainModule:
       (axles.low[i], axles.upp[i]) = (cint(5), cint(INFTY))
       i += 1
    checkHubcap(axles, nil, 0)
-   discard(reduce(nil, 0, 0)) # read rules, compute outlets
+   discard(reduce(nil, 0, 0))
 
    # read presentation file
    for line in lines(TACNAME[deg]):
