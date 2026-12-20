@@ -44,6 +44,7 @@ func outletBase(A: ptr tp_axle, T: ptr tp_outlet, x: cint, num: OutletNum): bool
    let deg:  cint = A.low[0]
    var p, q: cint
 
+   result = bool(T.value)
    for i in 0..<T.nolines:
       p = T.pos[i]
       p = if (x - 1) + (p - 1) mod deg < deg: p + (x - 1) else: p + (x - 1) - deg
@@ -62,7 +63,6 @@ func outletBase(A: ptr tp_axle, T: ptr tp_outlet, x: cint, num: OutletNum): bool
          if T.low[i] > A.low[p]: A.low[p] = T.low[i]
          if T.upp[i] < A.upp[p]: A.upp[p] = T.upp[i]
          if A.low[p] > A.upp[p]: return false
-   return bool(T.value)
 # *******************************************************************
 #             outletForced
 # If (T,x) is enforced by A, then returns the value of T, otherwise 0
@@ -271,8 +271,7 @@ when isMainModule:
    sym   = cast[ptr tp_outlet](c_malloc((MAXSYM + 1) * sizeof((tp_outlet))))
    if axles == nil or sym == nil: (echo("By far not enough memory"); quit(26))
    (axles.low[0], axles.upp[0]) = (deg, deg)
-   for i in 1..(5 * deg):
-      (axles.low[i], axles.upp[i]) = (cint(5), cint(INFTY))
+   for i in 1..(5 * deg): (axles.low[i], axles.upp[i]) = (cint(5), cint(INFTY))
    checkHubcap(axles, nil, 0)
    discard(reduce(nil, 0, 0))
 
