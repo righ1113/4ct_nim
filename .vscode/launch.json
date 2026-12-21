@@ -8,7 +8,6 @@
          "program": "${workspaceFolder}/build/my_discharge",
          "args": ["7"],
          "cwd": "${workspaceFolder}",
-         // "preLaunchTask": "nim build (debug)"
       }
    ]
 }

@@ -3,7 +3,6 @@
 	"tasks": [{
 		"label": "Build Debug",
 		"type": "shell",
-		// "command": "nim c -d:debug --debuginfo --lineDir:on --debugger:native src/my_discharge.nim",
       "command": "nim c -g --debugger:native -o:${workspaceFolder}/build/ ${workspaceFolder}/src/my_discharge.nim",
       "group": {
 			"kind": "build",

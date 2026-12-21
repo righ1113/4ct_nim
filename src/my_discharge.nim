@@ -39,6 +39,7 @@ template  ch_eq(ch: cstring) = (while ch[0] == ' ': ch = cast[cstring](cast[uint
 template ch_neq(ch: cstring) = (while ch[0] != ' ': ch = cast[cstring](cast[uint](ch) + 1))
 
 # **********************************************************************
+#  outletBase() = set(result) |> for(i, case(OutletNum))
 # **********************************************************************
 func outletBase(A: ptr tp_axle, T: ptr tp_outlet, x: cint, num: OutletNum): bool =
    let deg:  cint = A.low[0]
@@ -82,7 +83,7 @@ func outletPermitted(A: ptr tp_axle, T: ptr tp_outlet, x: cint): bool = outletBa
 func reflForced(A: ptr tp_axle, T: ptr tp_outlet, x: cint): bool      = outletBase(A, T, x, refl)
 
 # ***********************************************************************
-#          checkSymmetry   Verifies symmetry line as described in [D]
+#  checkSymmetry() = if(error())*2 |> (for(i) |> if(error())) |> if(error())*2
 # ***********************************************************************
 func checkSymmetry(S: cstring, A: ptr tp_axle, sym: ptr tp_outlet, nosym: cint, lineno: cint) =
    var
@@ -105,7 +106,7 @@ func checkSymmetry(S: cstring, A: ptr tp_axle, sym: ptr tp_outlet, nosym: cint, 
       if not reflForced(A, T, k + 1):                                                   error("Invalid reflected symmetry", lineno)
 
 # ***********************************************************************
-#          checkCondition  Verifies condition line as described in [D]
+#  checkCondition() = set(A, (A+1)) |> set(T) |> set(cond)
 # ***********************************************************************
 func checkCondition(cond: var array[MAXLEV + 1, tp_cond], S: cstring, A: ptr tp_axle, sym: ptr tp_outlet, nosym: var cint, lev: cint, lineno: cint) =
    let deg: cint = A.low[0]
@@ -145,6 +146,7 @@ func checkCondition(cond: var array[MAXLEV + 1, tp_cond], S: cstring, A: ptr tp_
    (cond[lev].n, cond[lev].m, cond[lev + 1].n, cond[lev + 1].m) = (n, m, cint(0), cint(0))
 
 # *******************************************************************
+#  copyS() = for(i, if(return))
 # *******************************************************************
 func copyS(sprime: ptr SNum, s: ptr SNum) =
    for i in 0..<(2 * MAXOUTLETS + 1):
