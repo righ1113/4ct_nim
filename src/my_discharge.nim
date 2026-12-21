@@ -152,7 +152,8 @@ func copyS(sprime: ptr SNum, s: ptr SNum) =
       if (sprime + i)[] == edge: return
 
 # ***********************************************************************
-#       checkBound    Verifies (H1)
+#  checkBound() = get_force_allow() |> return3 |> reduce(return4)
+#     |> (c_malloc() |> while(outletBase() |> checkBound(rec) |> c_free() |> return5)) |> error()
 # ***********************************************************************
 func checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLETS + 1, SNum], maxch: cint, pos: cint, depth: cint, lineno: cint){.gcsafe, raises: [].} =
    var
@@ -162,7 +163,7 @@ func checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLE
       PO:                     ptr tp_posout = posout
       good:                   bool
 
-   # 1. compute forced and permitted rules, allowedch, forcedch, update s
+   # 1. get_force_allow() compute forced and permitted rules, allowedch, forcedch, update s
    while s[i] != edge:
       if s[i] == plus: forcedch += PO.T.value
       if s[i] == zero:
@@ -172,15 +173,16 @@ func checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLE
       i  += 1
       PO += 1
 
-   # 3.
+   # 3. return3
    if forcedch + allowedch <= maxch: return
 
-   # 4.
+   # 4. reduce(return4)
    if forcedch > maxch:
       if not reduce(A, lineno, 1): error("Incorrect hubcap upper bound", lineno)
       return
 
    # 5. このアルゴリズムは「状態空間の深さ優先探索(バックトラック)」です。
+   # (c_malloc() |> while(outletBase() |> checkBound(rec) |> c_free() |> return5))
    AA = cast[ptr tp_axle](c_malloc((MAXLEV + 1) * sizeof((tp_axle))))
    PO = posout + pos
    var pos2 = pos
@@ -209,11 +211,11 @@ func checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLE
       pos2 += 1
       PO   += 1
 
-   # 6.
+   # 6. error()
    error("Unexpected error 101", lineno)
 
 # ***********************************************************************
-#       checkHubcap
+#  checkHubcap() = if(str==nil) |> get_xyv() |> for(i, checkBound())
 # If str==NULL it assumes that A is the trivial axle of degree deg, where
 # deg=A->low[0]. It reads rules and computes the corresponding outlets. It
 # writes the outlets into the file specified by OUTLETFILE so they can be
@@ -230,11 +232,13 @@ proc checkHubcap(A: ptr tp_axle, str: cstring, lineno: cint) =
       nouts  {.global.}: cint
       posout {.global.}: array[2 * MAXOUTLETS, tp_posout]
 
+   # if(str==nil)
    if str == nil:
       nouts = ReadOutlets(A, addr(outlet[0]))
       for i in 0..<nouts: (posout[i].T, posout[i + nouts].T) = (addr(outlet[i]), addr(outlet[i]))
       return
 
+   # get_xyv()
    ch_eq(ch); ch_neq(ch); ch_eq(ch); ch_neq(ch); ch_eq(ch)
    while ch[0] != '\x00' and ch[0] != '\n':
       if i > MAXVAL: error("Too many hubcap elements", lineno)
@@ -245,6 +249,7 @@ proc checkHubcap(A: ptr tp_axle, str: cstring, lineno: cint) =
       i += 1
    x[0] = cint(i - 1)
 
+   # for(i, checkBound())
    for i in 1..x[0]:
       for j in 0..<nouts: (posout[j].x, s[j]) = (x[i], zero)
       if x[i] != y[i]:
@@ -254,7 +259,7 @@ proc checkHubcap(A: ptr tp_axle, str: cstring, lineno: cint) =
       checkBound(A, addr(posout[0]), s, v[i], 0, 0, lineno)
 
 # ************************************************************************
-#          main
+#  main() = get_deg() |> init(c_malloc()) |> for(line, case(SRHC), del_sym()) |> c_free()
 # Intializes, then reads input lines one by one and takes appropriate action
 # *************************************************************************
 when isMainModule:
@@ -266,12 +271,15 @@ when isMainModule:
       ch:                 cstring
 
    echo("start.")
+
+   # get_deg()
    if paramCount() < 1:   error("引数を指定してください 5 or 7 or 8 or 9 or 10 or 11", 0)
    let deg = cint(parseInt(paramStr(1)))
    case deg
    of 5, 7, 8, 9, 10, 11: discard
    else:                  error("deg error.", 0)
 
+   # init(c_malloc())
    axles = cast[ptr tp_axle]  (c_malloc((MAXLEV + 1) * sizeof((tp_axle))))
    sym   = cast[ptr tp_outlet](c_malloc((MAXSYM + 1) * sizeof((tp_outlet))))
    if axles == nil or sym == nil: (echo("By far not enough memory"); quit(26))
@@ -280,7 +288,7 @@ when isMainModule:
    checkHubcap(axles, nil, 0)
    discard(reduce(nil, 0, 0))
 
-   # read presentation file
+   # for(line, case(SRHC), del_sym()) read presentation file
    for line in lines(TACNAME[deg]):
       echo((lineno + 1), ": ", line)
       if line == "Q.E.D." and lev == -1: break
@@ -308,6 +316,8 @@ when isMainModule:
       while nosym >= 1 and (sym + (nosym - 1)).nolines - 1 >= lev: nosym -= 1
       lev -= 1
 
+   # c_free()
    c_free(axles)
    c_free(sym)
+
    echo("end.")
