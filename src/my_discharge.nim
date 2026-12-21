@@ -1,3 +1,4 @@
+{.experimental: "codeReordering".}
 import std/[cmdline, strutils], readutil, readreduce, readoutlets
 
 # constants
@@ -38,183 +39,70 @@ proc c_sscanf(s: cstring, format: cstring): cint {.importc: "sscanf", header: "<
 template  ch_eq(ch: cstring) = (while ch[0] == ' ': ch = cast[cstring](cast[uint](ch) + 1))
 template ch_neq(ch: cstring) = (while ch[0] != ' ': ch = cast[cstring](cast[uint](ch) + 1))
 
-# **********************************************************************
-#  outletBase() = set(result) |> for(i, case(OutletNum))
-# **********************************************************************
-func outletBase(A: ptr tp_axle, T: ptr tp_outlet, x: cint, num: OutletNum): bool =
-   let deg:  cint = A.low[0]
-   var p, q: cint
-
-   result = bool(T.value)
-   for i in 0..<T.nolines:
-      p = T.pos[i]
-      p = if (x - 1) + (p - 1) mod deg < deg: p + (x - 1) else: p + (x - 1) - deg
-      case num
-      of forced:
-         if T.low[i] > A.low[p] or T.upp[i] < A.upp[p]: return false
-      of permitted:
-         if T.low[i] > A.upp[p] or T.upp[i] < A.low[p]: return false
-      of refl:
-         if p < 1 or p > 2 * deg:                       return false
-         elif p <= deg:           q = deg - p + 1
-         elif p < 2 * deg:        q = 3 * deg - p
-         else:                    q = 2 * deg
-         if T.low[i] > A.low[q] or T.upp[i] < A.upp[q]: return false
-      of bound:
-         if T.low[i] > A.low[p]: A.low[p] = T.low[i]
-         if T.upp[i] < A.upp[p]: A.upp[p] = T.upp[i]
-         if A.low[p] > A.upp[p]:                        return false
-# *******************************************************************
-#             outletForced
-# If (T,x) is enforced by A, then returns the value of T, otherwise 0
-# *******************************************************************
-func outletForced(A: ptr tp_axle, T: ptr tp_outlet, x: cint): bool    = outletBase(A, T, x, forced)
-# *******************************************************************
-#             outletPermitted
-# If (T,x) is permitted by A, then returns the value of T, otherwise 0  checkBound() から一回呼ばれるだけ
-# *******************************************************************
-func outletPermitted(A: ptr tp_axle, T: ptr tp_outlet, x: cint): bool = outletBase(A, T, x, permitted)
-# **********************************************************************
-#             reflForced
-# Returns the value of T if M is fan-free and every cartwheel compatible
-# with A is compatible with tau^(x-1)sigma M, where M is the axle
-# corresponding to T  checkSymmetry() から一回呼ばれるだけ
-# **********************************************************************
-func reflForced(A: ptr tp_axle, T: ptr tp_outlet, x: cint): bool      = outletBase(A, T, x, refl)
-
-# ***********************************************************************
-#  checkSymmetry() = if(error())*2 |> (for(i) |> if(error())) |> if(error())*2
-# ***********************************************************************
-func checkSymmetry(S: cstring, A: ptr tp_axle, sym: ptr tp_outlet, nosym: cint, lineno: cint) =
+# ************************************************************************
+#  main() = get_deg() |> init(c_malloc()) |> for(line, case(SRHC), del_sym()) |> c_free()
+# Intializes, then reads input lines one by one and takes appropriate action
+# *************************************************************************
+proc main() =
    var
-      k, epsilon, level, line: cint
-      ii:                      cint          = nosym
-      T:                       ptr tp_outlet = sym
+      lev, nosym, lineno: cint
+      axles, A:           ptr tp_axle
+      sym:                ptr tp_outlet
+      cond:               array[MAXLEV + 1, tp_cond]
+      ch:                 cstring
 
-   if c_sscanf(S, "%*s%d%d%d%d", addr(k), addr(epsilon), addr(level), addr(line)) != 4: error("Syntax error", lineno)
-   if k < 0 or k > A.low[0] or epsilon < 0 or epsilon > 1:                              error("Illegal symmetry", lineno)
+   echo("start.")
 
-   for i in 0..<nosym:
-      if T.number == line: (ii = i; break)
-      T += 1
-   if ii >= nosym:                                                                      error("No symmetry as requested", lineno)
+   # get_deg()
+   if paramCount() < 1:   error("引数を指定してください 5 or 7 or 8 or 9 or 10 or 11", 0)
+   let deg = cint(parseInt(paramStr(1)))
+   case deg
+   of 5, 7, 8, 9, 10, 11: discard
+   else:                  error("deg error.", 0)
 
-   if T.nolines != level + 1:                                                           error("Level mismatch", lineno)
-   if epsilon == 0:
-      if not outletForced(A, T, k + 1):                                                 error("Invalid symmetry", lineno)
-   else:
-      if not reflForced(A, T, k + 1):                                                   error("Invalid reflected symmetry", lineno)
+   # init(c_malloc())
+   axles = cast[ptr tp_axle]  (c_malloc((MAXLEV + 1) * sizeof((tp_axle))))
+   sym   = cast[ptr tp_outlet](c_malloc((MAXSYM + 1) * sizeof((tp_outlet))))
+   if axles == nil or sym == nil: (echo("By far not enough memory"); quit(26))
+   (axles.low[0], axles.upp[0]) = (deg, deg)
+   for i in 1..(5 * deg): (axles.low[i], axles.upp[i]) = (cint(5), cint(INFTY))
+   checkHubcap(axles, nil, 0)
+   discard(reduce(nil, 0, 0))
 
-# ***********************************************************************
-#  checkCondition() = set(A, (A+1)) |> set(T) |> set(cond)
-# ***********************************************************************
-func checkCondition(cond: var array[MAXLEV + 1, tp_cond], S: cstring, A: ptr tp_axle, sym: ptr tp_outlet, nosym: var cint, lev: cint, lineno: cint) =
-   let deg: cint = A.low[0]
-   var
-      n, m, i, j: cint
-      good:       bool = true
-      T:          ptr tp_outlet
+   # for(line, case(SRHC), del_sym()) read presentation file
+   for line in lines(TACNAME[deg]):
+      echo((lineno + 1), ": ", line)
+      if line == "Q.E.D." and lev == -1: break
+      if lev >= MAXLEV: quit("", lineno)
+      A = axles + lev
+      lineno += 1
 
-   if c_sscanf(S, "%*s%d%d", addr(n), addr(m)) != 2:                error("Syntax error", lineno)
-   if n < 1 or n > 5 * deg:                                         error("Invalid vertex in condition", lineno)
-   if m < -8 or m > 9 or (m > -5 and m < 6):                        error("Invalid condition", lineno)
-   j = (n - 1) div deg
-   i = (n - 1) mod deg + 1
-   if (n > 2 * deg) and (A.low[i] != A.upp[i] or A.low[i] < j + 4): error("Condition not compatible with A", lineno)
-   copyAxle(A + 1, A)
-   if m > 0: # new lower bound
-      if A.low[n] >= m or m > A.upp[n]:                             error("Invalid lower bound in condition", lineno)
-      (A.upp[n], (A + 1).low[n]) = (m - 1, m)
-   else:     # new upper bound
-      if A.low[n] > -m or -m >= A.upp[n]:                           error("Invalid upper bound in condition", lineno)
-      (A.low[n], (A + 1).upp[n]) = (1 - m, -m)
+      # case(SRHC)
+      ch = cstring(line)
+      ch_eq(ch); ch_neq(ch); ch_eq(ch)
+      case ch[0]
+      of 'S':
+         checkSymmetry(ch, A, sym, nosym, lineno)
+      of 'R':
+         if not reduce(A, lineno, 1): error("Reducibility failed", lineno)
+      of 'H':
+         checkHubcap(A, cstring(line), lineno)
+      of 'C':
+         checkCondition(cond, ch, A, sym, nosym, lev, lineno)
+         lev += 1
+         continue
+      of '5', '7', '8', '9', '1': continue
+      else: error("Invalid instruction", lineno)
 
-   # remember symmetry unless contains a fan vertex
-   for i in 0..lev:
-      if cond[i].n > 2 * deg or cond[i].n < 1: (good = false; break)
-   if good:
-      # remember symmetry
-      if nosym >= MAXSYM:                                           error("Too many symmetries", lineno)
-      T = sym + nosym
-      nosym += 1
-      (T.number, T.value, T.nolines) = (lineno, cint(1), lev + 1)
-      for i in 0..lev:
-         T.pos[i] = cond[i].n
-         if cond[i].m > 0: (T.low[i], T.upp[i]) = (cond[i].m, cint(INFTY))
-         else:             (T.low[i], T.upp[i]) = (cint(5), -cond[i].m)
+      # del_sym() delete symetries
+      while nosym >= 1 and (sym + (nosym - 1)).nolines - 1 >= lev: nosym -= 1
+      lev -= 1
 
-   (cond[lev].n, cond[lev].m, cond[lev + 1].n, cond[lev + 1].m) = (n, m, cint(0), cint(0))
+   # c_free()
+   c_free(axles)
+   c_free(sym)
 
-# *******************************************************************
-#  copyS() = for(i, if(return))
-# *******************************************************************
-func copyS(sprime: ptr SNum, s: ptr SNum) =
-   for i in 0..<(2 * MAXOUTLETS + 1):
-      (sprime + i)[] = (s + i)[]
-      if (sprime + i)[] == edge: return
-
-# ***********************************************************************
-#  checkBound() = get_force_allow() |> return3 |> reduce(return4)
-#     |> (c_malloc() |> while(outletBase() |> checkBound(rec) |> c_free() |> return5)) |> error()
-# ***********************************************************************
-func checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLETS + 1, SNum], maxch: cint, pos: cint, depth: cint, lineno: cint){.gcsafe, raises: [].} =
-   var
-      i, forcedch, allowedch: cint
-      sprime:                 array[2 * MAXOUTLETS + 1, SNum]
-      AA:                     ptr tp_axle
-      PO:                     ptr tp_posout = posout
-      good:                   bool
-
-   # 1. get_force_allow() compute forced and permitted rules, allowedch, forcedch, update s
-   while s[i] != edge:
-      if s[i] == plus: forcedch += PO.T.value
-      if s[i] == zero:
-         if          outletForced(A, PO.T, PO.x): (s[i] = plus; forcedch += PO.T.value)
-         elif not outletPermitted(A, PO.T, PO.x): s[i] = minus
-         elif PO.T.value > 0:                     allowedch += PO.T.value
-      i  += 1
-      PO += 1
-
-   # 3. return3
-   if forcedch + allowedch <= maxch: return
-
-   # 4. reduce(return4)
-   if forcedch > maxch:
-      if not reduce(A, lineno, 1): error("Incorrect hubcap upper bound", lineno)
-      return
-
-   # 5. このアルゴリズムは「状態空間の深さ優先探索(バックトラック)」です。
-   # (c_malloc() |> while(outletBase() |> checkBound(rec) |> c_free() |> return5))
-   AA = cast[ptr tp_axle](c_malloc((MAXLEV + 1) * sizeof((tp_axle))))
-   PO = posout + pos
-   var pos2 = pos
-   while s[pos2] != edge:
-      if s[pos2] != zero or PO.T.value < 0: (pos2 += 1; PO += 1; continue)
-
-      copyAxle(AA, A)
-      # accepting positioned outlet PO, computing AA
-      if not outletBase(AA, PO.T, PO.x, bound): error("Unexpected error 321", lineno)
-
-      # Check if a previously rejected positioned outlet is forced to apply
-      (i, good) = (cint(0), true)
-      while i < pos2:
-         if s[i] == minus and outletForced(AA, (posout + i).T, (posout + i).x): (good = false; break)
-         i += 1
-      if good:
-         copyS(addr(sprime[0]), addr(s[0]))
-         sprime[pos2] = plus
-         checkBound(AA, posout, sprime, maxch, pos2 + 1, depth + 1, lineno)
-
-      s[pos2] = minus
-      allowedch -= PO.T.value
-      if forcedch + allowedch <= maxch:
-         c_free(AA)
-         return # ★★★ 5. はここから出るしかない ★★★
-      pos2 += 1
-      PO   += 1
-
-   # 6. error()
-   error("Unexpected error 101", lineno)
+   echo("end.")
 
 # ***********************************************************************
 #  checkHubcap() = if(str==nil) |> get_xyv() |> for(i, checkBound())
@@ -260,66 +148,192 @@ proc checkHubcap(A: ptr tp_axle, str: cstring, lineno: cint) =
       else: s[nouts] = edge
       checkBound(A, addr(posout[0]), s, v[i], 0, 0, lineno)
 
-# ************************************************************************
-#  main() = get_deg() |> init(c_malloc()) |> for(line, case(SRHC), del_sym()) |> c_free()
-# Intializes, then reads input lines one by one and takes appropriate action
-# *************************************************************************
-when isMainModule:
+# ***********************************************************************
+#  checkBound() = get_force_allow() |> return3 |> reduce(return4)
+#     |> (c_malloc() |> while(outletBase() |> checkBound(rec) |> c_free() |> return5)) |> error()
+# ***********************************************************************
+func checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLETS + 1, SNum], maxch: cint, pos: cint, depth: cint, lineno: cint){.gcsafe, raises: [].} =
    var
-      lev, nosym, lineno: cint
-      axles, A:           ptr tp_axle
-      sym:                ptr tp_outlet
-      cond:               array[MAXLEV + 1, tp_cond]
-      ch:                 cstring
+      i, forcedch, allowedch: cint
+      sprime:                 array[2 * MAXOUTLETS + 1, SNum]
+      AA:                     ptr tp_axle
+      PO:                     ptr tp_posout = posout
+      good:                   bool
 
-   echo("start.")
+   # 1. get_force_allow() compute forced and permitted rules, allowedch, forcedch, update s
+   while s[i] != edge:
+      if s[i] == plus: forcedch += PO.T.value
+      if s[i] == zero:
+         if          outletForced(A, PO.T, PO.x): (s[i] = plus; forcedch += PO.T.value)
+         elif not outletPermitted(A, PO.T, PO.x): s[i] = minus
+         elif PO.T.value > 0:                     allowedch += PO.T.value
+      i  += 1
+      PO += 1
 
-   # get_deg()
-   if paramCount() < 1:   error("引数を指定してください 5 or 7 or 8 or 9 or 10 or 11", 0)
-   let deg = cint(parseInt(paramStr(1)))
-   case deg
-   of 5, 7, 8, 9, 10, 11: discard
-   else:                  error("deg error.", 0)
+   # 3. return3
+   if forcedch + allowedch <= maxch: return
 
-   # init(c_malloc())
-   axles = cast[ptr tp_axle]  (c_malloc((MAXLEV + 1) * sizeof((tp_axle))))
-   sym   = cast[ptr tp_outlet](c_malloc((MAXSYM + 1) * sizeof((tp_outlet))))
-   if axles == nil or sym == nil: (echo("By far not enough memory"); quit(26))
-   (axles.low[0], axles.upp[0]) = (deg, deg)
-   for i in 1..(5 * deg): (axles.low[i], axles.upp[i]) = (cint(5), cint(INFTY))
-   checkHubcap(axles, nil, 0)
-   discard(reduce(nil, 0, 0))
+   # 4. reduce(return4)
+   if forcedch > maxch:
+      if not reduce(A, lineno, 1): error("Incorrect hubcap upper bound", lineno)
+      return
 
-   # for(line, case(SRHC), del_sym()) read presentation file
-   for line in lines(TACNAME[deg]):
-      echo((lineno + 1), ": ", line)
-      if line == "Q.E.D." and lev == -1: break
-      if lev >= MAXLEV: quit("", lineno)
-      A = axles + lev
-      lineno += 1
+   # 5. このアルゴリズムは「状態空間の深さ優先探索(バックトラック)」です。
+   # (c_malloc() |> while(outletBase() |> checkBound(rec) |> c_free() |> return5))
+   AA = cast[ptr tp_axle](c_malloc((MAXLEV + 1) * sizeof((tp_axle))))
+   PO = posout + pos
+   var pos2 = pos
+   while s[pos2] != edge:
+      if s[pos2] != zero or PO.T.value < 0: (pos2 += 1; PO += 1; continue)
 
-      ch = cstring(line)
-      ch_eq(ch); ch_neq(ch); ch_eq(ch)
-      case ch[0]
-      of 'S':
-         checkSymmetry(ch, A, sym, nosym, lineno)
-      of 'R':
-         if not reduce(A, lineno, 1): error("Reducibility failed", lineno)
-      of 'H':
-         checkHubcap(A, cstring(line), lineno)
-      of 'C':
-         checkCondition(cond, ch, A, sym, nosym, lev, lineno)
-         lev += 1
-         continue
-      of '5', '7', '8', '9', '1': continue
-      else: error("Invalid instruction", lineno)
+      copyAxle(AA, A)
+      # outletBase() accepting positioned outlet PO, computing AA
+      if not outletBase(AA, PO.T, PO.x, bound): error("Unexpected error 321", lineno)
 
-      # delete symetries
-      while nosym >= 1 and (sym + (nosym - 1)).nolines - 1 >= lev: nosym -= 1
-      lev -= 1
+      # checkBound(rec) Check if a previously rejected positioned outlet is forced to apply
+      (i, good) = (cint(0), true)
+      while i < pos2:
+         if s[i] == minus and outletForced(AA, (posout + i).T, (posout + i).x): (good = false; break)
+         i += 1
+      if good:
+         copyS(addr(sprime[0]), addr(s[0]))
+         sprime[pos2] = plus
+         checkBound(AA, posout, sprime, maxch, pos2 + 1, depth + 1, lineno)
 
-   # c_free()
-   c_free(axles)
-   c_free(sym)
+      # c_free() |> return5
+      s[pos2] = minus
+      allowedch -= PO.T.value
+      if forcedch + allowedch <= maxch:
+         c_free(AA)
+         return # ★★★ 5. はここから出るしかない ★★★
+      pos2 += 1
+      PO   += 1
 
-   echo("end.")
+   # 6. error()
+   error("Unexpected error 101", lineno)
+
+# *******************************************************************
+#  copyS() = for(i, if(return))
+# *******************************************************************
+func copyS(sprime: ptr SNum, s: ptr SNum) =
+   for i in 0..<(2 * MAXOUTLETS + 1):
+      (sprime + i)[] = (s + i)[]
+      if (sprime + i)[] == edge: return
+
+# ***********************************************************************
+#  checkCondition() = set(A, (A+1)) |> set(T) |> set(cond)
+# ***********************************************************************
+func checkCondition(cond: var array[MAXLEV + 1, tp_cond], S: cstring, A: ptr tp_axle, sym: ptr tp_outlet, nosym: var cint, lev: cint, lineno: cint) =
+   let deg: cint = A.low[0]
+   var
+      n, m, i, j: cint
+      good:       bool = true
+      T:          ptr tp_outlet
+
+   # set(A, (A+1))
+   if c_sscanf(S, "%*s%d%d", addr(n), addr(m)) != 2:                error("Syntax error", lineno)
+   if n < 1 or n > 5 * deg:                                         error("Invalid vertex in condition", lineno)
+   if m < -8 or m > 9 or (m > -5 and m < 6):                        error("Invalid condition", lineno)
+   j = (n - 1) div deg
+   i = (n - 1) mod deg + 1
+   if (n > 2 * deg) and (A.low[i] != A.upp[i] or A.low[i] < j + 4): error("Condition not compatible with A", lineno)
+   copyAxle(A + 1, A)
+   if m > 0: # new lower bound
+      if A.low[n] >= m or m > A.upp[n]:                             error("Invalid lower bound in condition", lineno)
+      (A.upp[n], (A + 1).low[n]) = (m - 1, m)
+   else:     # new upper bound
+      if A.low[n] > -m or -m >= A.upp[n]:                           error("Invalid upper bound in condition", lineno)
+      (A.low[n], (A + 1).upp[n]) = (1 - m, -m)
+
+   # set(T) remember symmetry unless contains a fan vertex
+   for i in 0..lev:
+      if cond[i].n > 2 * deg or cond[i].n < 1: (good = false; break)
+   if good:
+      # remember symmetry
+      if nosym >= MAXSYM:                                           error("Too many symmetries", lineno)
+      T = sym + nosym
+      nosym += 1
+      (T.number, T.value, T.nolines) = (lineno, cint(1), lev + 1)
+      for i in 0..lev:
+         T.pos[i] = cond[i].n
+         if cond[i].m > 0: (T.low[i], T.upp[i]) = (cond[i].m, cint(INFTY))
+         else:             (T.low[i], T.upp[i]) = (cint(5), -cond[i].m)
+
+   # set(cond)
+   (cond[lev].n, cond[lev].m, cond[lev + 1].n, cond[lev + 1].m) = (n, m, cint(0), cint(0))
+
+# ***********************************************************************
+#  checkSymmetry() = if(error())*2 |> (for(i) |> if(error())) |> if(error())*2
+# ***********************************************************************
+func checkSymmetry(S: cstring, A: ptr tp_axle, sym: ptr tp_outlet, nosym: cint, lineno: cint) =
+   var
+      k, epsilon, level, line: cint
+      ii:                      cint          = nosym
+      T:                       ptr tp_outlet = sym
+
+   # if(error())*2
+   if c_sscanf(S, "%*s%d%d%d%d", addr(k), addr(epsilon), addr(level), addr(line)) != 4: error("Syntax error", lineno)
+   if k < 0 or k > A.low[0] or epsilon < 0 or epsilon > 1:                              error("Illegal symmetry", lineno)
+
+   # (for(i) |> if(error()))
+   for i in 0..<nosym:
+      if T.number == line: (ii = i; break)
+      T += 1
+   if ii >= nosym:                                                                      error("No symmetry as requested", lineno)
+
+   # if(error())*2
+   if T.nolines != level + 1:                                                           error("Level mismatch", lineno)
+   if epsilon == 0:
+      if not outletForced(A, T, k + 1):                                                 error("Invalid symmetry", lineno)
+   else:
+      if not reflForced(A, T, k + 1):                                                   error("Invalid reflected symmetry", lineno)
+
+# *******************************************************************
+#             outletForced
+# If (T,x) is enforced by A, then returns the value of T, otherwise 0
+# *******************************************************************
+func outletForced(A: ptr tp_axle, T: ptr tp_outlet, x: cint): bool    = outletBase(A, T, x, forced)
+# *******************************************************************
+#             outletPermitted
+# If (T,x) is permitted by A, then returns the value of T, otherwise 0  checkBound() から一回呼ばれるだけ
+# *******************************************************************
+func outletPermitted(A: ptr tp_axle, T: ptr tp_outlet, x: cint): bool = outletBase(A, T, x, permitted)
+# **********************************************************************
+#             reflForced
+# Returns the value of T if M is fan-free and every cartwheel compatible
+# with A is compatible with tau^(x-1)sigma M, where M is the axle
+# corresponding to T  checkSymmetry() から一回呼ばれるだけ
+# **********************************************************************
+func reflForced(A: ptr tp_axle, T: ptr tp_outlet, x: cint): bool      = outletBase(A, T, x, refl)
+# **********************************************************************
+#  outletBase() = set(result) |> for(i, case(OutletNum))
+# **********************************************************************
+func outletBase(A: ptr tp_axle, T: ptr tp_outlet, x: cint, num: OutletNum): bool =
+   let deg:  cint = A.low[0]
+   var p, q: cint
+
+   # set(result)
+   result = bool(T.value)
+
+   # for(i, case(OutletNum))
+   for i in 0..<T.nolines:
+      p = T.pos[i]
+      p = if (x - 1) + (p - 1) mod deg < deg: p + (x - 1) else: p + (x - 1) - deg
+      case num
+      of forced:
+         if T.low[i] > A.low[p] or T.upp[i] < A.upp[p]: return false
+      of permitted:
+         if T.low[i] > A.upp[p] or T.upp[i] < A.low[p]: return false
+      of refl:
+         if p < 1 or p > 2 * deg:                       return false
+         elif p <= deg:           q = deg - p + 1
+         elif p < 2 * deg:        q = 3 * deg - p
+         else:                    q = 2 * deg
+         if T.low[i] > A.low[q] or T.upp[i] < A.upp[q]: return false
+      of bound:
+         if T.low[i] > A.low[p]: A.low[p] = T.low[i]
+         if T.upp[i] < A.upp[p]: A.upp[p] = T.upp[i]
+         if A.low[p] > A.upp[p]:                        return false
+
+when isMainModule:
+   main()
