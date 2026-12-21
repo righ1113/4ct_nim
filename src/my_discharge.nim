@@ -201,13 +201,7 @@ func checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLE
          checkBound(AA, posout, sprime, maxch, pos2 + 1, depth + 1, lineno)
 
       # c_free() |> return5
-      s[pos2] = minus
-      allowedch -= PO.T.value
-      if forcedch + allowedch <= maxch:
-         c_free(AA)
-         return # ★★★ 5. はここから出るしかない ★★★
-      pos2 += 1
-      PO   += 1
+      if isReturn(s, forcedch, allowedch, maxch, pos2, PO): (c_free(AA); return)
 
    # 6. error()
    error("Unexpected error 101", lineno)
@@ -219,6 +213,18 @@ func copyS(sprime: ptr SNum, s: ptr SNum) =
    for i in 0..<(2 * MAXOUTLETS + 1):
       (sprime + i)[] = (s + i)[]
       if (sprime + i)[] == edge: return
+
+# *******************************************************************
+#  isReturn() = set(result) |> if(return)
+# *******************************************************************
+func isReturn(s: var array[2 * MAXOUTLETS + 1, SNum], forcedch: cint, allowedch: var cint, maxch: cint, pos: var cint, PO: var ptr tp_posout): bool =
+   result = false
+
+   s[pos] = minus
+   allowedch -= PO.T.value
+   if forcedch + allowedch <= maxch: return true
+   pos += 1
+   PO  += 1
 
 # ***********************************************************************
 #  checkCondition() = set(A, (A+1)) |> set(T) |> set(cond)
