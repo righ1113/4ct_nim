@@ -26,7 +26,7 @@ type
       x: cint
    OutletNum = enum
       forced, permitted, refl, bound
-   SNum = enum
+   SNum      = enum
       zero, plus, minus, edge
 
 # ポインタを 1要素分 進めるヘルパープロシージャを定義すると便利
@@ -92,7 +92,7 @@ proc main() =
          lev += 1
          continue
       of '5', '7', '8', '9', '1': continue
-      else: error("Invalid instruction", lineno)
+      else:                       error("Invalid instruction", lineno)
 
       # delSym() delete symetries
       while nosym >= 1 and (sym + (nosym - 1)).nolines - 1 >= lev: nosym -= 1
@@ -146,18 +146,18 @@ proc checkHubcap(A: ptr tp_axle, str: cstring, lineno: cint) =
          for j in nouts..<(2 * nouts): (posout[j].x, s[j]) = (y[i], zero)
          s[2 * nouts] = edge # to indicate end of list
       else: s[nouts] = edge
-      discard(checkBound(A, addr(posout[0]), s, v[i], 0, 0, lineno))
+      discard(checkBound(A, posout, s, v[i], 0, 0, lineno))
 
 # ***********************************************************************
 #  checkBound() = getForceAllow() |> return 3 |> reduce(return 4)
 #     |> (cMalloc() |> while(outletBase() |> checkBound(rec) |> cFree() |> return 5)) |> error()
 # ***********************************************************************
-func checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLETS + 1, SNum], maxch: cint, pos: cint, depth: cint, lineno: cint): int{.gcsafe, raises: [].} =
+func checkBound(A: ptr tp_axle, posout: array[2 * MAXOUTLETS, tp_posout], s: var array[2 * MAXOUTLETS + 1, SNum], maxch: cint, pos: cint, depth: cint, lineno: cint): int{.gcsafe, raises: [].} =
    var
       i, forcedch, allowedch: cint
       sPrime:                 array[2 * MAXOUTLETS + 1, SNum]
       AA:                     ptr tp_axle
-      PO:                     ptr tp_posout = posout
+      PO:                     ptr tp_posout = addr(posout[0])
 
    # 1. getForceAllow() compute forced and permitted rules, allowedch, forcedch, update s
    while s[i] != edge:
@@ -180,7 +180,7 @@ func checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLE
    # 5. このアルゴリズムは「状態空間の深さ優先探索(バックトラック)」です。
    # (cMalloc() |> while(outletBase() |> checkBound(rec) |> cFree() |> return 5))
    AA = cast[ptr tp_axle](cMalloc((MAXLEV + 1) * sizeof((tp_axle))))
-   PO = posout + pos
+   PO = addr(posout[0]) + pos
    var pos2 = pos
    while s[pos2] != edge:
       if s[pos2] != zero or PO.T.value < 0: (pos2 += 1; PO += 1; continue)
@@ -206,11 +206,11 @@ func checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLE
 # *******************************************************************
 #  isGood() = set(result) |> for(i, if(return))
 # *******************************************************************
-func isGood(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLETS + 1, SNum], pos: cint): bool =
+func isGood(A: ptr tp_axle, posout: array[2 * MAXOUTLETS, tp_posout], s: var array[2 * MAXOUTLETS + 1, SNum], pos: cint): bool =
    result = true
 
    for i in 0..<pos:
-      if s[i] == minus and outletForced(A, (posout + i).T, (posout + i).x): return false
+      if s[i] == minus and outletForced(A, posout[i].T, posout[i].x): return false
 
 # *******************************************************************
 #  copyS() = for(i, set(sPrime) |> if(return))
