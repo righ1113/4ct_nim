@@ -40,7 +40,7 @@ template  ch_eq(ch: cstring) = (while ch[0] == ' ': ch = cast[cstring](cast[uint
 template ch_neq(ch: cstring) = (while ch[0] != ' ': ch = cast[cstring](cast[uint](ch) + 1))
 
 # ************************************************************************
-#  main() = get_deg() |> init(c_malloc()) |> for(line, case(SRHC), del_sym()) |> c_free()
+#  main() = get_deg() |> init(c_malloc()) |> for(line, (case(SRHC) |> del_sym())) |> c_free()
 # Intializes, then reads input lines one by one and takes appropriate action
 # *************************************************************************
 proc main() =
@@ -69,7 +69,7 @@ proc main() =
    checkHubcap(axles, nil, 0)
    discard(reduce(nil, 0, 0))
 
-   # for(line, case(SRHC), del_sym()) read presentation file
+   # for(line, (case(SRHC) |> del_sym())) read presentation file
    for line in lines(TACNAME[deg]):
       echo((lineno + 1), ": ", line)
       if line == "Q.E.D." and lev == -1: break
@@ -158,7 +158,6 @@ func checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLE
       sprime:                 array[2 * MAXOUTLETS + 1, SNum]
       AA:                     ptr tp_axle
       PO:                     ptr tp_posout = posout
-      good:                   bool
 
    # 1. get_force_allow() compute forced and permitted rules, allowedch, forcedch, update s
    while s[i] != edge:
@@ -191,23 +190,32 @@ func checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLE
       if not outletBase(AA, PO.T, PO.x, bound): error("Unexpected error 321", lineno)
 
       # checkBound(rec) Check if a previously rejected positioned outlet is forced to apply
-      (i, good) = (cint(0), true)
-      while i < pos2:
-         if s[i] == minus and outletForced(AA, (posout + i).T, (posout + i).x): (good = false; break)
-         i += 1
-      if good:
-         copyS(addr(sprime[0]), addr(s[0]))
-         sprime[pos2] = plus
+      if isGood(AA, posout, s, pos):
+         copyS(addr(sprime[0]), addr(s[0])); sprime[pos2] = plus
          checkBound(AA, posout, sprime, maxch, pos2 + 1, depth + 1, lineno)
 
       # c_free() |> return5
       if isReturn(s, forcedch, allowedch, maxch, pos2, PO): (c_free(AA); return)
 
+      pos2 += 1
+      PO   += 1
+
    # 6. error()
    error("Unexpected error 101", lineno)
 
 # *******************************************************************
-#  copyS() = for(i, if(return))
+#  isGood() = set(result) |> while(if(return))
+# *******************************************************************
+func isGood(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLETS + 1, SNum], pos: cint): bool =
+   result = true
+
+   var i: cint = 0
+   while i < pos:
+      if s[i] == minus and outletForced(A, (posout + i).T, (posout + i).x): return false
+      i += 1
+
+# *******************************************************************
+#  copyS() = for(i, set(sprime) |> if(return))
 # *******************************************************************
 func copyS(sprime: ptr SNum, s: ptr SNum) =
    for i in 0..<(2 * MAXOUTLETS + 1):
@@ -217,14 +225,12 @@ func copyS(sprime: ptr SNum, s: ptr SNum) =
 # *******************************************************************
 #  isReturn() = set(result) |> if(return)
 # *******************************************************************
-func isReturn(s: var array[2 * MAXOUTLETS + 1, SNum], forcedch: cint, allowedch: var cint, maxch: cint, pos: var cint, PO: var ptr tp_posout): bool =
+func isReturn(s: var array[2 * MAXOUTLETS + 1, SNum], forcedch: cint, allowedch: var cint, maxch: cint, pos: cint, PO: ptr tp_posout): bool =
    result = false
 
    s[pos] = minus
    allowedch -= PO.T.value
    if forcedch + allowedch <= maxch: return true
-   pos += 1
-   PO  += 1
 
 # ***********************************************************************
 #  checkCondition() = set(A, (A+1)) |> set(T) |> set(cond)
