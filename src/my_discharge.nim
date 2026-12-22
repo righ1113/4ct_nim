@@ -166,7 +166,7 @@ func checkBound(A: ptr tp_axle, po: array[2 * MAXOUTLETS, tp_posout], s: var arr
          if          outletForced(A, po[i].T, po[i].x): (s[i] = plus; forcedch += po[i].T.value)
          elif not outletPermitted(A, po[i].T, po[i].x): s[i]  = minus
          elif po[i].T.value > 0:                        allowedch += po[i].T.value
-      i  += 1
+      i += 1
 
    # 3. return 3
    if forcedch + allowedch <= maxch: return 3
@@ -183,16 +183,13 @@ func checkBound(A: ptr tp_axle, po: array[2 * MAXOUTLETS, tp_posout], s: var arr
       if s[pos] != zero or po[pos].T.value < 0: (pos += 1; continue)
 
       copyAxle(AA, A)
-      # outletBase() accepting positioned outlet PO, computing AA
       if not outletBase(AA, po[pos].T, po[pos].x, bound): error("Unexpected error 321", lineno)
 
-      # checkBound(rec) Check if a previously rejected positioned outlet is forced to apply
       var pos2 = pos + 1
       if isGood(AA, po, s, pos):
          copyS(addr(sPrime[0]), addr(s[0])); sPrime[pos] = plus
          discard(checkBound(AA, po, sPrime, maxch, pos2, depth + 1, lineno))
 
-      # cFree() |> return 5
       if isReturn5(s, forcedch, allowedch, maxch, pos, po[pos].T): (cFree(AA); return 5)
 
       pos += 1
@@ -223,7 +220,7 @@ func copyS(sPrime: ptr SNum, s: ptr SNum) =
 func isReturn5(s: var array[2 * MAXOUTLETS + 1, SNum], forcedch: cint, allowedch: var cint, maxch: cint, pos: cint, T: ptr tp_outlet): bool =
    result = false
 
-   s[pos] = minus
+   s[pos]     = minus
    allowedch -= T.value
    if forcedch + allowedch <= maxch: return true
 
