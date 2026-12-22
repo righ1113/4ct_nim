@@ -36,11 +36,11 @@ proc c_malloc(size: uint): pointer               {.importc: "malloc", header: "<
 proc c_free(p: pointer)                          {.importc: "free",   header: "<stdlib.h>".}
 proc c_sscanf(s: cstring, format: cstring): cint {.importc: "sscanf", header: "<stdio.h>", varargs.}
 # proc c_printf(            format: cstring): cint {.importc: "printf", header: "<stdio.h>", varargs.}
-template  ch_eq(ch: cstring) = (while ch[0] == ' ': ch = cast[cstring](cast[uint](ch) + 1))
-template ch_neq(ch: cstring) = (while ch[0] != ' ': ch = cast[cstring](cast[uint](ch) + 1))
+template  chEq(ch: cstring) = (while ch[0] == ' ': ch = cast[cstring](cast[uint](ch) + 1))
+template chNeq(ch: cstring) = (while ch[0] != ' ': ch = cast[cstring](cast[uint](ch) + 1))
 
 # ************************************************************************
-#  main() = get_deg() |> init(c_malloc()) |> for(line, (case(SRHC) |> del_sym())) |> c_free()
+#  main() = getDeg() |> init(c_malloc()) |> for(line, (case(SRHC) |> delSym())) |> c_free()
 # Intializes, then reads input lines one by one and takes appropriate action
 # *************************************************************************
 proc main() =
@@ -53,7 +53,7 @@ proc main() =
 
    echo("start.")
 
-   # get_deg()
+   # getDeg()
    if paramCount() < 1:   error("引数を指定してください 5 or 7 or 8 or 9 or 10 or 11", 0)
    let deg = cint(parseInt(paramStr(1)))
    case deg
@@ -69,7 +69,7 @@ proc main() =
    checkHubcap(axles, nil, 0)
    discard(reduce(nil, 0, 0))
 
-   # for(line, (case(SRHC) |> del_sym())) read presentation file
+   # for(line, (case(SRHC) |> delSym())) read presentation file
    for line in lines(TACNAME[deg]):
       echo((lineno + 1), ": ", line)
       if line == "Q.E.D." and lev == -1: break
@@ -79,7 +79,7 @@ proc main() =
 
       # case(SRHC)
       ch = cstring(line)
-      ch_eq(ch); ch_neq(ch); ch_eq(ch)
+      chEq(ch); chNeq(ch); chEq(ch)
       case ch[0]
       of 'S':
          checkSymmetry(ch, A, sym, nosym, lineno)
@@ -94,7 +94,7 @@ proc main() =
       of '5', '7', '8', '9', '1': continue
       else: error("Invalid instruction", lineno)
 
-      # del_sym() delete symetries
+      # delSym() delete symetries
       while nosym >= 1 and (sym + (nosym - 1)).nolines - 1 >= lev: nosym -= 1
       lev -= 1
 
@@ -105,7 +105,7 @@ proc main() =
    echo("end.")
 
 # ***********************************************************************
-#  checkHubcap() = if(str==nil) |> get_xyv() |> for(i, checkBound())
+#  checkHubcap() = if(str==nil) |> getXYV() |> for(i, checkBound())
 # If str==NULL it assumes that A is the trivial axle of degree deg, where
 # deg=A->low[0]. It reads rules and computes the corresponding outlets. It
 # writes the outlets into the file specified by OUTLETFILE so they can be
@@ -128,14 +128,14 @@ proc checkHubcap(A: ptr tp_axle, str: cstring, lineno: cint) =
       for i in 0..<nouts: (posout[i].T, posout[i + nouts].T) = (addr(outlet[i]), addr(outlet[i]))
       return
 
-   # get_xyv()
-   ch_eq(ch); ch_neq(ch); ch_eq(ch); ch_neq(ch); ch_eq(ch)
+   # getXYV()
+   chEq(ch); chNeq(ch); chEq(ch); chNeq(ch); chEq(ch)
    while ch[0] != '\x00' and ch[0] != '\n':
       if i > MAXVAL: error("Too many hubcap elements", lineno)
       if c_sscanf(ch, "(%d,%d,%d)", (addr(x[0]) + i), (addr(y[0]) + i), (addr(v[0]) + i)) != 3:
          error("Syntax error", lineno)
       while ch[0] != ' ' and ch[0] != '\x00' and ch[0] != '\n': ch = cast[cstring](cast[uint](ch) + 1)
-      ch_eq(ch)
+      chEq(ch)
       i += 1
    x[0] = cint(i - 1)
 
@@ -149,17 +149,17 @@ proc checkHubcap(A: ptr tp_axle, str: cstring, lineno: cint) =
       discard(checkBound(A, addr(posout[0]), s, v[i], 0, 0, lineno))
 
 # ***********************************************************************
-#  checkBound() = get_force_allow() |> return3 |> reduce(return4)
-#     |> (c_malloc() |> while(outletBase() |> checkBound(rec) |> c_free() |> return5)) |> error()
+#  checkBound() = getForceAllow() |> return 3 |> reduce(return 4)
+#     |> (c_malloc() |> while(outletBase() |> checkBound(rec) |> c_free() |> return 5)) |> error()
 # ***********************************************************************
 func checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLETS + 1, SNum], maxch: cint, pos: cint, depth: cint, lineno: cint): int{.gcsafe, raises: [].} =
    var
       i, forcedch, allowedch: cint
-      sprime:                 array[2 * MAXOUTLETS + 1, SNum]
+      sPrime:                 array[2 * MAXOUTLETS + 1, SNum]
       AA:                     ptr tp_axle
       PO:                     ptr tp_posout = posout
 
-   # 1. get_force_allow() compute forced and permitted rules, allowedch, forcedch, update s
+   # 1. getForceAllow() compute forced and permitted rules, allowedch, forcedch, update s
    while s[i] != edge:
       if s[i] == plus: forcedch += PO.T.value
       if s[i] == zero:
@@ -169,16 +169,16 @@ func checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLE
       i  += 1
       PO += 1
 
-   # 3. return3
+   # 3. return 3
    if forcedch + allowedch <= maxch: return 3
 
-   # 4. reduce(return4)
+   # 4. reduce(return 4)
    if forcedch > maxch:
       if not reduce(A, lineno, 1): error("Incorrect hubcap upper bound", lineno)
       return 4
 
    # 5. このアルゴリズムは「状態空間の深さ優先探索(バックトラック)」です。
-   # (c_malloc() |> while(outletBase() |> checkBound(rec) |> c_free() |> return5))
+   # (c_malloc() |> while(outletBase() |> checkBound(rec) |> c_free() |> return 5))
    AA = cast[ptr tp_axle](c_malloc((MAXLEV + 1) * sizeof((tp_axle))))
    PO = posout + pos
    var pos2 = pos
@@ -191,10 +191,10 @@ func checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLE
 
       # checkBound(rec) Check if a previously rejected positioned outlet is forced to apply
       if isGood(AA, posout, s, pos):
-         copyS(addr(sprime[0]), addr(s[0])); sprime[pos2] = plus
-         discard(checkBound(AA, posout, sprime, maxch, pos2 + 1, depth + 1, lineno))
+         copyS(addr(sPrime[0]), addr(s[0])); sPrime[pos2] = plus
+         discard(checkBound(AA, posout, sPrime, maxch, pos2 + 1, depth + 1, lineno))
 
-      # c_free() |> return5
+      # c_free() |> return 5
       if isReturn(s, forcedch, allowedch, maxch, pos2, PO): (c_free(AA); return 5)
 
       pos2 += 1
@@ -204,23 +204,21 @@ func checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLE
    error("Unexpected error 101", lineno)
 
 # *******************************************************************
-#  isGood() = set(result) |> while(if(return))
+#  isGood() = set(result) |> for(i, if(return))
 # *******************************************************************
 func isGood(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLETS + 1, SNum], pos: cint): bool =
    result = true
 
-   var i: cint = 0
-   while i < pos:
+   for i in 0..<pos:
       if s[i] == minus and outletForced(A, (posout + i).T, (posout + i).x): return false
-      i += 1
 
 # *******************************************************************
-#  copyS() = for(i, set(sprime) |> if(return))
+#  copyS() = for(i, set(sPrime) |> if(return))
 # *******************************************************************
-func copyS(sprime: ptr SNum, s: ptr SNum) =
+func copyS(sPrime: ptr SNum, s: ptr SNum) =
    for i in 0..<(2 * MAXOUTLETS + 1):
-      (sprime + i)[] = (s + i)[]
-      if (sprime + i)[] == edge: return
+      (sPrime + i)[] = (s + i)[]
+      if (sPrime + i)[] == edge: return
 
 # *******************************************************************
 #  isReturn() = set(result) |> if(return)
@@ -298,7 +296,7 @@ func checkSymmetry(S: cstring, A: ptr tp_axle, sym: ptr tp_outlet, nosym: cint, 
    if epsilon == 0:
       if not outletForced(A, T, k + 1):                                                 error("Invalid symmetry", lineno)
    else:
-      if not reflForced(A, T, k + 1):                                                   error("Invalid reflected symmetry", lineno)
+      if not   reflForced(A, T, k + 1):                                                 error("Invalid reflected symmetry", lineno)
 
 # *******************************************************************
 #             outletForced
@@ -314,7 +312,7 @@ func outletPermitted(A: ptr tp_axle, T: ptr tp_outlet, x: cint): bool = outletBa
 #             reflForced
 # Returns the value of T if M is fan-free and every cartwheel compatible
 # with A is compatible with tau^(x-1)sigma M, where M is the axle
-# corresponding to T  checkSymmetry() から一回呼ばれるだけ
+# corresponding to T                                                 checkSymmetry() から一回呼ばれるだけ
 # **********************************************************************
 func reflForced(A: ptr tp_axle, T: ptr tp_outlet, x: cint): bool      = outletBase(A, T, x, refl)
 # **********************************************************************
