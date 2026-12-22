@@ -146,13 +146,13 @@ proc checkHubcap(A: ptr tp_axle, str: cstring, lineno: cint) =
          for j in nouts..<(2 * nouts): (posout[j].x, s[j]) = (y[i], zero)
          s[2 * nouts] = edge # to indicate end of list
       else: s[nouts] = edge
-      checkBound(A, addr(posout[0]), s, v[i], 0, 0, lineno)
+      discard(checkBound(A, addr(posout[0]), s, v[i], 0, 0, lineno))
 
 # ***********************************************************************
 #  checkBound() = get_force_allow() |> return3 |> reduce(return4)
 #     |> (c_malloc() |> while(outletBase() |> checkBound(rec) |> c_free() |> return5)) |> error()
 # ***********************************************************************
-func checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLETS + 1, SNum], maxch: cint, pos: cint, depth: cint, lineno: cint){.gcsafe, raises: [].} =
+func checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLETS + 1, SNum], maxch: cint, pos: cint, depth: cint, lineno: cint): int{.gcsafe, raises: [].} =
    var
       i, forcedch, allowedch: cint
       sprime:                 array[2 * MAXOUTLETS + 1, SNum]
@@ -170,12 +170,12 @@ func checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLE
       PO += 1
 
    # 3. return3
-   if forcedch + allowedch <= maxch: return
+   if forcedch + allowedch <= maxch: return 3
 
    # 4. reduce(return4)
    if forcedch > maxch:
       if not reduce(A, lineno, 1): error("Incorrect hubcap upper bound", lineno)
-      return
+      return 4
 
    # 5. このアルゴリズムは「状態空間の深さ優先探索(バックトラック)」です。
    # (c_malloc() |> while(outletBase() |> checkBound(rec) |> c_free() |> return5))
@@ -192,10 +192,10 @@ func checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLE
       # checkBound(rec) Check if a previously rejected positioned outlet is forced to apply
       if isGood(AA, posout, s, pos):
          copyS(addr(sprime[0]), addr(s[0])); sprime[pos2] = plus
-         checkBound(AA, posout, sprime, maxch, pos2 + 1, depth + 1, lineno)
+         discard(checkBound(AA, posout, sprime, maxch, pos2 + 1, depth + 1, lineno))
 
       # c_free() |> return5
-      if isReturn(s, forcedch, allowedch, maxch, pos2, PO): (c_free(AA); return)
+      if isReturn(s, forcedch, allowedch, maxch, pos2, PO): (c_free(AA); return 5)
 
       pos2 += 1
       PO   += 1
