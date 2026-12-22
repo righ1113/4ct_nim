@@ -32,15 +32,15 @@ type
 # ポインタを 1要素分 進めるヘルパープロシージャを定義すると便利
 proc `+`[T](p: ptr T, offset: int): ptr T = cast[ptr T](cast[uint](p) + uint(offset * sizeof(T)))
 template `+=`[T](p: ptr T, offset: int) = (p = p + offset)
-proc c_malloc(size: uint): pointer               {.importc: "malloc", header: "<stdlib.h>".}
-proc c_free(p: pointer)                          {.importc: "free",   header: "<stdlib.h>".}
-proc c_sscanf(s: cstring, format: cstring): cint {.importc: "sscanf", header: "<stdio.h>", varargs.}
-# proc c_printf(            format: cstring): cint {.importc: "printf", header: "<stdio.h>", varargs.}
+proc cMalloc(size: uint): pointer               {.importc: "malloc", header: "<stdlib.h>".}
+proc cFree(p: pointer)                          {.importc: "free",   header: "<stdlib.h>".}
+proc cSscanf(s: cstring, format: cstring): cint {.importc: "sscanf", header: "<stdio.h>", varargs.}
+# proc cPrintf(            format: cstring): cint {.importc: "printf", header: "<stdio.h>", varargs.}
 template  chEq(ch: cstring) = (while ch[0] == ' ': ch = cast[cstring](cast[uint](ch) + 1))
 template chNeq(ch: cstring) = (while ch[0] != ' ': ch = cast[cstring](cast[uint](ch) + 1))
 
 # ************************************************************************
-#  main() = getDeg() |> init(c_malloc()) |> for(line, (case(SRHC) |> delSym())) |> c_free()
+#  main() = getDeg() |> init(cMalloc()) |> for(line, (case(SRHC) |> delSym())) |> cFree()
 # Intializes, then reads input lines one by one and takes appropriate action
 # *************************************************************************
 proc main() =
@@ -54,15 +54,15 @@ proc main() =
    echo("start.")
 
    # getDeg()
-   if paramCount() < 1:   error("引数を指定してください 5 or 7 or 8 or 9 or 10 or 11", 0)
+   if paramCount() < 1:   error("引数を指定してください 5 or 7 or 8 or 9 or 10 or 11", -1)
    let deg = cint(parseInt(paramStr(1)))
    case deg
    of 5, 7, 8, 9, 10, 11: discard
-   else:                  error("deg error.", 0)
+   else:                  error("deg error.", -2)
 
-   # init(c_malloc())
-   axles = cast[ptr tp_axle]  (c_malloc((MAXLEV + 1) * sizeof((tp_axle))))
-   sym   = cast[ptr tp_outlet](c_malloc((MAXSYM + 1) * sizeof((tp_outlet))))
+   # init(cMalloc())
+   axles = cast[ptr tp_axle]  (cMalloc((MAXLEV + 1) * sizeof((tp_axle))))
+   sym   = cast[ptr tp_outlet](cMalloc((MAXSYM + 1) * sizeof((tp_outlet))))
    if axles == nil or sym == nil: (echo("By far not enough memory"); quit(26))
    (axles.low[0], axles.upp[0]) = (deg, deg)
    for i in 1..(5 * deg): (axles.low[i], axles.upp[i]) = (cint(5), cint(INFTY))
@@ -98,9 +98,9 @@ proc main() =
       while nosym >= 1 and (sym + (nosym - 1)).nolines - 1 >= lev: nosym -= 1
       lev -= 1
 
-   # c_free()
-   c_free(axles)
-   c_free(sym)
+   # cFree()
+   cFree(axles)
+   cFree(sym)
 
    echo("end.")
 
@@ -132,7 +132,7 @@ proc checkHubcap(A: ptr tp_axle, str: cstring, lineno: cint) =
    chEq(ch); chNeq(ch); chEq(ch); chNeq(ch); chEq(ch)
    while ch[0] != '\x00' and ch[0] != '\n':
       if i > MAXVAL: error("Too many hubcap elements", lineno)
-      if c_sscanf(ch, "(%d,%d,%d)", (addr(x[0]) + i), (addr(y[0]) + i), (addr(v[0]) + i)) != 3:
+      if cSscanf(ch, "(%d,%d,%d)", (addr(x[0]) + i), (addr(y[0]) + i), (addr(v[0]) + i)) != 3:
          error("Syntax error", lineno)
       while ch[0] != ' ' and ch[0] != '\x00' and ch[0] != '\n': ch = cast[cstring](cast[uint](ch) + 1)
       chEq(ch)
@@ -150,7 +150,7 @@ proc checkHubcap(A: ptr tp_axle, str: cstring, lineno: cint) =
 
 # ***********************************************************************
 #  checkBound() = getForceAllow() |> return 3 |> reduce(return 4)
-#     |> (c_malloc() |> while(outletBase() |> checkBound(rec) |> c_free() |> return 5)) |> error()
+#     |> (cMalloc() |> while(outletBase() |> checkBound(rec) |> cFree() |> return 5)) |> error()
 # ***********************************************************************
 func checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLETS + 1, SNum], maxch: cint, pos: cint, depth: cint, lineno: cint): int{.gcsafe, raises: [].} =
    var
@@ -178,8 +178,8 @@ func checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLE
       return 4
 
    # 5. このアルゴリズムは「状態空間の深さ優先探索(バックトラック)」です。
-   # (c_malloc() |> while(outletBase() |> checkBound(rec) |> c_free() |> return 5))
-   AA = cast[ptr tp_axle](c_malloc((MAXLEV + 1) * sizeof((tp_axle))))
+   # (cMalloc() |> while(outletBase() |> checkBound(rec) |> cFree() |> return 5))
+   AA = cast[ptr tp_axle](cMalloc((MAXLEV + 1) * sizeof((tp_axle))))
    PO = posout + pos
    var pos2 = pos
    while s[pos2] != edge:
@@ -194,8 +194,8 @@ func checkBound(A: ptr tp_axle, posout: ptr tp_posout, s: var array[2 * MAXOUTLE
          copyS(addr(sPrime[0]), addr(s[0])); sPrime[pos2] = plus
          discard(checkBound(AA, posout, sPrime, maxch, pos2 + 1, depth + 1, lineno))
 
-      # c_free() |> return 5
-      if isReturn(s, forcedch, allowedch, maxch, pos2, PO): (c_free(AA); return 5)
+      # cFree() |> return 5
+      if isReturn5(s, forcedch, allowedch, maxch, pos2, PO): (cFree(AA); return 5)
 
       pos2 += 1
       PO   += 1
@@ -221,9 +221,9 @@ func copyS(sPrime: ptr SNum, s: ptr SNum) =
       if (sPrime + i)[] == edge: return
 
 # *******************************************************************
-#  isReturn() = set(result) |> if(return)
+#  isReturn5() = set(result) |> if(return)
 # *******************************************************************
-func isReturn(s: var array[2 * MAXOUTLETS + 1, SNum], forcedch: cint, allowedch: var cint, maxch: cint, pos: cint, PO: ptr tp_posout): bool =
+func isReturn5(s: var array[2 * MAXOUTLETS + 1, SNum], forcedch: cint, allowedch: var cint, maxch: cint, pos: cint, PO: ptr tp_posout): bool =
    result = false
 
    s[pos] = minus
@@ -241,7 +241,7 @@ func checkCondition(cond: var array[MAXLEV + 1, tp_cond], S: cstring, A: ptr tp_
       T:          ptr tp_outlet
 
    # set(A, (A+1))
-   if c_sscanf(S, "%*s%d%d", addr(n), addr(m)) != 2:                error("Syntax error", lineno)
+   if cSscanf(S, "%*s%d%d", addr(n), addr(m)) != 2:                 error("Syntax error", lineno)
    if n < 1 or n > 5 * deg:                                         error("Invalid vertex in condition", lineno)
    if m < -8 or m > 9 or (m > -5 and m < 6):                        error("Invalid condition", lineno)
    j = (n - 1) div deg
@@ -282,21 +282,21 @@ func checkSymmetry(S: cstring, A: ptr tp_axle, sym: ptr tp_outlet, nosym: cint, 
       T:                       ptr tp_outlet = sym
 
    # if(error())*2
-   if c_sscanf(S, "%*s%d%d%d%d", addr(k), addr(epsilon), addr(level), addr(line)) != 4: error("Syntax error", lineno)
-   if k < 0 or k > A.low[0] or epsilon < 0 or epsilon > 1:                              error("Illegal symmetry", lineno)
+   if cSscanf(S, "%*s%d%d%d%d", addr(k), addr(epsilon), addr(level), addr(line)) != 4: error("Syntax error", lineno)
+   if k < 0 or k > A.low[0] or epsilon < 0 or epsilon > 1:                             error("Illegal symmetry", lineno)
 
    # (for(i) |> if(error()))
    for i in 0..<nosym:
       if T.number == line: (ii = i; break)
       T += 1
-   if ii >= nosym:                                                                      error("No symmetry as requested", lineno)
+   if ii >= nosym:                                                                     error("No symmetry as requested", lineno)
 
    # if(error())*2
-   if T.nolines != level + 1:                                                           error("Level mismatch", lineno)
+   if T.nolines != level + 1:                                                          error("Level mismatch", lineno)
    if epsilon == 0:
-      if not outletForced(A, T, k + 1):                                                 error("Invalid symmetry", lineno)
+      if not outletForced(A, T, k + 1):                                                error("Invalid symmetry", lineno)
    else:
-      if not   reflForced(A, T, k + 1):                                                 error("Invalid reflected symmetry", lineno)
+      if not   reflForced(A, T, k + 1):                                                error("Invalid reflected symmetry", lineno)
 
 # *******************************************************************
 #             outletForced
