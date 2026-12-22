@@ -26,4 +26,4 @@ type
 ##  bool subConf(tp_adjmat, tp_vertices, tp_question, tp_edgelist, tp_vertices);
 ##  void getEdgelist(tp_axle *, tp_edgelist);
 ##  void addToList(tp_edgelist, int, int, tp_vertices);
-proc reduce*(a1: ptr tp_axle; a2: cint; a3: cint): bool {.importc, cdecl.}
+proc reduce*(a1: ptr tp_axle; a2: cint; a3: cint): bool {.importc, cdecl, discardable.}

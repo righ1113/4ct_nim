@@ -30,7 +30,7 @@ type
       zero, plus, minus, edge
 
 # ポインタを 1要素分 進めるヘルパープロシージャを定義すると便利
-proc `+`[T](p: ptr T, offset: int): ptr T = cast[ptr T](cast[uint](p) + uint(offset * sizeof(T)))
+proc      `+`[T](p: ptr T, offset: int): ptr T = cast[ptr T](cast[uint](p) + uint(offset * sizeof(T)))
 template `+=`[T](p: ptr T, offset: int) = (p = p + offset)
 proc cMalloc(size: uint): pointer               {.importc: "malloc", header: "<stdlib.h>".}
 proc cFree(p: pointer)                          {.importc: "free",   header: "<stdlib.h>".}
@@ -51,11 +51,11 @@ proc main() =
       cond:               array[MAXLEV + 1, tp_cond]
       ch:                 cstring
 
-   echo("start.")
+   "start.".echo
 
    # getDeg()
    if paramCount() < 1:   error("引数を指定してください 5 or 7 or 8 or 9 or 10 or 11", -1)
-   let deg = cint(parseInt(paramStr(1)))
+   let deg = paramStr(1).parseInt.cint
    case deg
    of 5, 7, 8, 9, 10, 11: discard
    else:                  error("deg error.", -2)
@@ -63,11 +63,11 @@ proc main() =
    # init(cMalloc())
    axles = cast[ptr tp_axle]  (cMalloc((MAXLEV + 1) * sizeof((tp_axle))))
    sym   = cast[ptr tp_outlet](cMalloc((MAXSYM + 1) * sizeof((tp_outlet))))
-   if axles == nil or sym == nil: (echo("By far not enough memory"); quit(26))
+   if axles == nil or sym == nil: error("By far not enough memory", -3)
    (axles.low[0], axles.upp[0]) = (deg, deg)
-   for i in 1..(5 * deg): (axles.low[i], axles.upp[i]) = (cint(5), cint(INFTY))
+   for i in 1..(5 * deg): (axles.low[i], axles.upp[i]) = (5.cint, INFTY.cint)
    checkHubcap(axles, nil, 0)
-   discard(reduce(nil, 0, 0))
+   reduce(nil, 0, 0)
 
    # for(line, (case(SRHC) |> delSym())) read presentation file
    for line in lines(TACNAME[deg]):
@@ -78,15 +78,15 @@ proc main() =
       lineno += 1
 
       # case(SRHC)
-      ch = cstring(line)
-      chEq(ch); chNeq(ch); chEq(ch)
+      ch = line.cstring
+      ch.chEq; ch.chNeq; ch.chEq
       case ch[0]
       of 'S':
          checkSymmetry(ch, A, sym, nosym, lineno)
       of 'R':
          if not reduce(A, lineno, 1): error("Reducibility failed", lineno)
       of 'H':
-         checkHubcap(A, cstring(line), lineno)
+         checkHubcap(A, line.cstring, lineno)
       of 'C':
          checkCondition(cond, ch, A, sym, nosym, lev, lineno)
          lev += 1
@@ -99,10 +99,9 @@ proc main() =
       lev -= 1
 
    # cFree()
-   cFree(axles)
-   cFree(sym)
+   axles.cFree; sym.cFree
 
-   echo("end.")
+   "end.".echo
 
 # ***********************************************************************
 #  checkHubcap() = if(str==nil) |> getXYV() |> for(i, checkBound())
@@ -125,18 +124,18 @@ proc checkHubcap(A: ptr tp_axle, str: cstring, lineno: cint) =
 
    # if(str==nil)
    if str == nil:
-      nouts = ReadOutlets(A, addr(outlet[0]))
-      for i in 0..<nouts: (posout[i].T, posout[i + nouts].T) = (addr(outlet[i]), addr(outlet[i]))
+      nouts = ReadOutlets(A, outlet[0].addr)
+      for i in 0..<nouts: (posout[i].T, posout[i + nouts].T) = (outlet[i].addr, outlet[i].addr)
       return
 
    # getXYV()
-   chEq(ch); chNeq(ch); chEq(ch); chNeq(ch); chEq(ch)
+   ch.chEq; ch.chNeq; ch.chEq; ch.chNeq; ch.chEq
    while ch[0] != '\x00' and ch[0] != '\n':
       if i > MAXVAL: error("Too many hubcap elements", lineno)
-      if cSscanf(ch, "(%d,%d,%d)", (addr(x[0]) + i), (addr(y[0]) + i), (addr(v[0]) + i)) != 3:
+      if cSscanf(ch, "(%d,%d,%d)", (x[0].addr + i), (y[0].addr + i), (v[0].addr + i)) != 3:
          error("Syntax error", lineno)
       while ch[0] != ' ' and ch[0] != '\x00' and ch[0] != '\n': ch = cast[cstring](cast[uint](ch) + 1)
-      chEq(ch)
+      ch.chEq
       i += 1
    x[0] = cint(i - 1)
 
@@ -147,13 +146,13 @@ proc checkHubcap(A: ptr tp_axle, str: cstring, lineno: cint) =
          for j in nouts..<(2 * nouts): (posout[j].x, s[j]) = (y[i], zero)
          s[2 * nouts] = edge # to indicate end of list
       else: s[nouts] = edge
-      discard(checkBound(A, posout, s, v[i], pos, 0, lineno)); pos = 0
+      checkBound(A, posout, s, v[i], pos, 0, lineno); pos = 0
 
 # ***********************************************************************
 #  checkBound() = getForceAllow() |> return 3 |> reduce(return 4)
 #     |> (cMalloc() |> while(outletBase() |> checkBound(rec) |> cFree() |> return 5)) |> error()
 # ***********************************************************************
-func checkBound(A: ptr tp_axle, po: array[2 * MAXOUTLETS, tp_posout], s: var array[2 * MAXOUTLETS + 1, SNum], maxch: cint, pos: var cint, depth: cint, lineno: cint): int{.gcsafe, raises: [].} =
+func checkBound(A: ptr tp_axle, po: array[2 * MAXOUTLETS, tp_posout], s: var array[2 * MAXOUTLETS + 1, SNum], maxch: cint, pos: var cint, depth: cint, lineno: cint): int{.gcsafe, raises: [], discardable.} =
    var
       i, forcedch, allowedch: cint
       sPrime:                 array[2 * MAXOUTLETS + 1, SNum]
@@ -173,8 +172,8 @@ func checkBound(A: ptr tp_axle, po: array[2 * MAXOUTLETS, tp_posout], s: var arr
 
    # 4. reduce(return 4)
    if forcedch > maxch:
-      if not reduce(A, lineno, 1): error("Incorrect hubcap upper bound", lineno)
-      return 4
+      if reduce(A, lineno, 1): return 4
+      else:                    error("Incorrect hubcap upper bound", lineno)
 
    # 5. このアルゴリズムは「状態空間の深さ優先探索(バックトラック)」です。
    # (cMalloc() |> while(outletBase() |> checkBound(rec) |> cFree() |> return 5))
@@ -185,12 +184,12 @@ func checkBound(A: ptr tp_axle, po: array[2 * MAXOUTLETS, tp_posout], s: var arr
       copyAxle(AA, A)
       if not outletBase(AA, po[pos].T, po[pos].x, bound): error("Unexpected error 321", lineno)
 
-      var pos2 = pos + 1
       if isGood(AA, po, s, pos):
-         copyS(addr(sPrime[0]), addr(s[0])); sPrime[pos] = plus
-         discard(checkBound(AA, po, sPrime, maxch, pos2, depth + 1, lineno))
+         copyS(sPrime[0].addr, s[0].addr); sPrime[pos] = plus
+         var pos2 = pos + 1
+         checkBound(AA, po, sPrime, maxch, pos2, depth + 1, lineno)
 
-      if isReturn5(s, forcedch, allowedch, maxch, pos, po[pos].T): (cFree(AA); return 5)
+      if isReturn5(s, forcedch, allowedch, maxch, pos, po[pos].T): (AA.cFree; return 5)
 
       pos += 1
 
@@ -257,14 +256,14 @@ func checkCondition(cond: var array[MAXLEV + 1, tp_cond], S: cstring, A: ptr tp_
       if nosym >= MAXSYM:                                           error("Too many symmetries", lineno)
       T = sym + nosym
       nosym += 1
-      (T.number, T.value, T.nolines) = (lineno, cint(1), lev + 1)
+      (T.number, T.value, T.nolines) = (lineno, 1.cint, lev + 1)
       for i in 0..lev:
          T.pos[i] = cond[i].n
-         if cond[i].m > 0: (T.low[i], T.upp[i]) = (cond[i].m, cint(INFTY))
-         else:             (T.low[i], T.upp[i]) = (cint(5), -cond[i].m)
+         if cond[i].m > 0: (T.low[i], T.upp[i]) = (cond[i].m, INFTY.cint)
+         else:             (T.low[i], T.upp[i]) = (5.cint,    -cond[i].m)
 
    # set(cond)
-   (cond[lev].n, cond[lev].m, cond[lev + 1].n, cond[lev + 1].m) = (n, m, cint(0), cint(0))
+   (cond[lev].n, cond[lev].m, cond[lev + 1].n, cond[lev + 1].m) = (n, m, 0.cint, 0.cint)
 
 # ***********************************************************************
 #  checkSymmetry() = if(error())*2 |> (for(i) |> if(error())) |> if(error())*2
@@ -317,7 +316,7 @@ func outletBase(A: ptr tp_axle, T: ptr tp_outlet, x: cint, num: OutletNum): bool
    var p, q: cint
 
    # set(result)
-   result = bool(T.value)
+   result = T.value.bool
 
    # for(i, case(OutletNum))
    for i in 0..<T.nolines:
