@@ -152,22 +152,20 @@ proc checkHubcap(A: ptr tp_axle, str: cstring, lineno: cint) =
 #  checkBound() = getForceAllow() |> return 3 |> reduce(return 4)
 #     |> (cMalloc() |> while(outletBase() |> checkBound(rec) |> cFree() |> return 5)) |> error()
 # ***********************************************************************
-func checkBound(A: ptr tp_axle, posout: array[2 * MAXOUTLETS, tp_posout], s: var array[2 * MAXOUTLETS + 1, SNum], maxch: cint, pos: cint, depth: cint, lineno: cint): int{.gcsafe, raises: [].} =
+func checkBound(A: ptr tp_axle, po: array[2 * MAXOUTLETS, tp_posout], s: var array[2 * MAXOUTLETS + 1, SNum], maxch: cint, pos: cint, depth: cint, lineno: cint): int{.gcsafe, raises: [].} =
    var
       i, forcedch, allowedch: cint
       sPrime:                 array[2 * MAXOUTLETS + 1, SNum]
       AA:                     ptr tp_axle
-      PO:                     ptr tp_posout = addr(posout[0])
 
    # 1. getForceAllow() compute forced and permitted rules, allowedch, forcedch, update s
    while s[i] != edge:
-      if s[i] == plus: forcedch += PO.T.value
+      if s[i] == plus: forcedch += po[i].T.value
       if s[i] == zero:
-         if          outletForced(A, PO.T, PO.x): (s[i] = plus; forcedch += PO.T.value)
-         elif not outletPermitted(A, PO.T, PO.x): s[i] = minus
-         elif PO.T.value > 0:                     allowedch += PO.T.value
+         if          outletForced(A, po[i].T, po[i].x): (s[i] = plus; forcedch += po[i].T.value)
+         elif not outletPermitted(A, po[i].T, po[i].x): s[i] = minus
+         elif po[i].T.value > 0:                        allowedch += po[i].T.value
       i  += 1
-      PO += 1
 
    # 3. return 3
    if forcedch + allowedch <= maxch: return 3
@@ -180,25 +178,23 @@ func checkBound(A: ptr tp_axle, posout: array[2 * MAXOUTLETS, tp_posout], s: var
    # 5. このアルゴリズムは「状態空間の深さ優先探索(バックトラック)」です。
    # (cMalloc() |> while(outletBase() |> checkBound(rec) |> cFree() |> return 5))
    AA = cast[ptr tp_axle](cMalloc((MAXLEV + 1) * sizeof((tp_axle))))
-   PO = addr(posout[0]) + pos
    var pos2 = pos
    while s[pos2] != edge:
-      if s[pos2] != zero or PO.T.value < 0: (pos2 += 1; PO += 1; continue)
+      if s[pos2] != zero or po[pos2].T.value < 0: (pos2 += 1; continue)
 
       copyAxle(AA, A)
       # outletBase() accepting positioned outlet PO, computing AA
-      if not outletBase(AA, PO.T, PO.x, bound): error("Unexpected error 321", lineno)
+      if not outletBase(AA, po[pos2].T, po[pos2].x, bound): error("Unexpected error 321", lineno)
 
       # checkBound(rec) Check if a previously rejected positioned outlet is forced to apply
-      if isGood(AA, posout, s, pos):
+      if isGood(AA, po, s, pos):
          copyS(addr(sPrime[0]), addr(s[0])); sPrime[pos2] = plus
-         discard(checkBound(AA, posout, sPrime, maxch, pos2 + 1, depth + 1, lineno))
+         discard(checkBound(AA, po, sPrime, maxch, pos2 + 1, depth + 1, lineno))
 
       # cFree() |> return 5
-      if isReturn5(s, forcedch, allowedch, maxch, pos2, PO): (cFree(AA); return 5)
+      if isReturn5(s, forcedch, allowedch, maxch, pos2, addr(po[pos2])): (cFree(AA); return 5)
 
       pos2 += 1
-      PO   += 1
 
    # 6. error()
    error("Unexpected error 101", lineno)
