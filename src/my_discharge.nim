@@ -121,6 +121,7 @@ proc checkHubcap(A: ptr tp_axle, str: cstring, lineno: cint) =
       outlet {.global.}: array[MAXOUTLETS, tp_outlet]
       nouts  {.global.}: cint
       posout {.global.}: array[2 * MAXOUTLETS, tp_posout]
+      pos:               cint = 0
 
    # if(str==nil)
    if str == nil:
@@ -146,13 +147,13 @@ proc checkHubcap(A: ptr tp_axle, str: cstring, lineno: cint) =
          for j in nouts..<(2 * nouts): (posout[j].x, s[j]) = (y[i], zero)
          s[2 * nouts] = edge # to indicate end of list
       else: s[nouts] = edge
-      discard(checkBound(A, posout, s, v[i], 0, 0, lineno))
+      discard(checkBound(A, posout, s, v[i], pos, 0, lineno)); pos = 0
 
 # ***********************************************************************
 #  checkBound() = getForceAllow() |> return 3 |> reduce(return 4)
 #     |> (cMalloc() |> while(outletBase() |> checkBound(rec) |> cFree() |> return 5)) |> error()
 # ***********************************************************************
-func checkBound(A: ptr tp_axle, po: array[2 * MAXOUTLETS, tp_posout], s: var array[2 * MAXOUTLETS + 1, SNum], maxch: cint, pos: cint, depth: cint, lineno: cint): int{.gcsafe, raises: [].} =
+func checkBound(A: ptr tp_axle, po: array[2 * MAXOUTLETS, tp_posout], s: var array[2 * MAXOUTLETS + 1, SNum], maxch: cint, pos: var cint, depth: cint, lineno: cint): int{.gcsafe, raises: [].} =
    var
       i, forcedch, allowedch: cint
       sPrime:                 array[2 * MAXOUTLETS + 1, SNum]
@@ -163,7 +164,7 @@ func checkBound(A: ptr tp_axle, po: array[2 * MAXOUTLETS, tp_posout], s: var arr
       if s[i] == plus: forcedch += po[i].T.value
       if s[i] == zero:
          if          outletForced(A, po[i].T, po[i].x): (s[i] = plus; forcedch += po[i].T.value)
-         elif not outletPermitted(A, po[i].T, po[i].x): s[i] = minus
+         elif not outletPermitted(A, po[i].T, po[i].x): s[i]  = minus
          elif po[i].T.value > 0:                        allowedch += po[i].T.value
       i  += 1
 
@@ -178,23 +179,23 @@ func checkBound(A: ptr tp_axle, po: array[2 * MAXOUTLETS, tp_posout], s: var arr
    # 5. このアルゴリズムは「状態空間の深さ優先探索(バックトラック)」です。
    # (cMalloc() |> while(outletBase() |> checkBound(rec) |> cFree() |> return 5))
    AA = cast[ptr tp_axle](cMalloc((MAXLEV + 1) * sizeof((tp_axle))))
-   var pos2 = pos
-   while s[pos2] != edge:
-      if s[pos2] != zero or po[pos2].T.value < 0: (pos2 += 1; continue)
+   while s[pos] != edge:
+      if s[pos] != zero or po[pos].T.value < 0: (pos += 1; continue)
 
       copyAxle(AA, A)
       # outletBase() accepting positioned outlet PO, computing AA
-      if not outletBase(AA, po[pos2].T, po[pos2].x, bound): error("Unexpected error 321", lineno)
+      if not outletBase(AA, po[pos].T, po[pos].x, bound): error("Unexpected error 321", lineno)
 
       # checkBound(rec) Check if a previously rejected positioned outlet is forced to apply
+      var pos2 = pos + 1
       if isGood(AA, po, s, pos):
-         copyS(addr(sPrime[0]), addr(s[0])); sPrime[pos2] = plus
-         discard(checkBound(AA, po, sPrime, maxch, pos2 + 1, depth + 1, lineno))
+         copyS(addr(sPrime[0]), addr(s[0])); sPrime[pos] = plus
+         discard(checkBound(AA, po, sPrime, maxch, pos2, depth + 1, lineno))
 
       # cFree() |> return 5
-      if isReturn5(s, forcedch, allowedch, maxch, pos2, addr(po[pos2])): (cFree(AA); return 5)
+      if isReturn5(s, forcedch, allowedch, maxch, pos, po[pos].T): (cFree(AA); return 5)
 
-      pos2 += 1
+      pos += 1
 
    # 6. error()
    error("Unexpected error 101", lineno)
@@ -202,11 +203,11 @@ func checkBound(A: ptr tp_axle, po: array[2 * MAXOUTLETS, tp_posout], s: var arr
 # *******************************************************************
 #  isGood() = set(result) |> for(i, if(return))
 # *******************************************************************
-func isGood(A: ptr tp_axle, posout: array[2 * MAXOUTLETS, tp_posout], s: var array[2 * MAXOUTLETS + 1, SNum], pos: cint): bool =
+func isGood(A: ptr tp_axle, po: array[2 * MAXOUTLETS, tp_posout], s: var array[2 * MAXOUTLETS + 1, SNum], pos: cint): bool =
    result = true
 
    for i in 0..<pos:
-      if s[i] == minus and outletForced(A, posout[i].T, posout[i].x): return false
+      if s[i] == minus and outletForced(A, po[i].T, po[i].x): return false
 
 # *******************************************************************
 #  copyS() = for(i, set(sPrime) |> if(return))
@@ -219,11 +220,11 @@ func copyS(sPrime: ptr SNum, s: ptr SNum) =
 # *******************************************************************
 #  isReturn5() = set(result) |> if(return)
 # *******************************************************************
-func isReturn5(s: var array[2 * MAXOUTLETS + 1, SNum], forcedch: cint, allowedch: var cint, maxch: cint, pos: cint, PO: ptr tp_posout): bool =
+func isReturn5(s: var array[2 * MAXOUTLETS + 1, SNum], forcedch: cint, allowedch: var cint, maxch: cint, pos: cint, T: ptr tp_outlet): bool =
    result = false
 
    s[pos] = minus
-   allowedch -= PO.T.value
+   allowedch -= T.value
    if forcedch + allowedch <= maxch: return true
 
 # ***********************************************************************
