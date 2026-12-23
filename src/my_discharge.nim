@@ -183,7 +183,7 @@ func checkBound(A: ptr tp_axle, s: var array[2 * MAXOUTLETS + 1, SNum], T: array
          sPrime[pos] = plus
          checkBound(AA, sPrime, T, nouts, x, y, maxch, pos2, depth + 1, lineno)
 
-      if isReturn5(s, forcedch, allowedch, maxch, pos, T[j].addr): (AA.cFree; return 5)
+      if isReturn5(s[pos].addr, forcedch, allowedch, maxch, T[j].addr): (AA.cFree; return 5)
 
       pos += 1
 
@@ -204,10 +204,10 @@ func isGood(A: ptr tp_axle, s: var array[2 * MAXOUTLETS + 1, SNum], pos: cint, T
 # *******************************************************************
 #  isReturn5() = set(result) |> if(return)
 # *******************************************************************
-func isReturn5(s: var array[2 * MAXOUTLETS + 1, SNum], forcedch: cint, allowedch: var cint, maxch: cint, pos: cint, T: ptr tp_outlet): bool =
+func isReturn5(s: ptr SNum, forcedch: cint, allowedch: var cint, maxch: cint, T: ptr tp_outlet): bool =
    result = false
 
-   s[pos]     = minus
+   s[]        = minus
    allowedch -= T.value
    if forcedch + allowedch <= maxch: return true
 
