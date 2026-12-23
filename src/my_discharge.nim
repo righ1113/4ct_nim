@@ -147,10 +147,14 @@ func checkBound(A: ptr tp_axle, s: var array[2 * MAXOUTLETS + 1, SNum], T: array
    var
       i, j, x2, forcedch, allowedch: cint
       AA:                            ptr tp_axle
+      isGoodFlg:                     bool = true
 
    # 1. getForceAllow() compute forced and permitted rules, allowedch, forcedch, update s
    while s[i] != edge:
       j = i mod nouts; x2 = if i < nouts: x else: y
+
+      if s[i] == minus and outletForced(A, T[j].addr, x2): isGoodFlg = false # 5. で使う
+
       if s[i] == plus: forcedch += T[j].value
       if s[i] == zero:
          if          outletForced(A, T[j].addr, x2): (s[i] = plus; forcedch += T[j].value)
@@ -176,7 +180,7 @@ func checkBound(A: ptr tp_axle, s: var array[2 * MAXOUTLETS + 1, SNum], T: array
       copyAxle(AA, A)
       if not outletBase(AA, T[j].addr, x2, bound): error("Unexpected error 321", lineno)
 
-      if isGood(AA, s, pos, T, nouts, x, y):
+      if isGoodFlg:
          var
             pos2:   cint                            = pos + 1
             sPrime: array[2 * MAXOUTLETS + 1, SNum] = s
@@ -189,17 +193,6 @@ func checkBound(A: ptr tp_axle, s: var array[2 * MAXOUTLETS + 1, SNum], T: array
 
    # 6. error()
    error("Unexpected error 101", lineno)
-
-# *******************************************************************
-#  isGood() = set(result) |> for(i, if(return))
-# *******************************************************************
-func isGood(A: ptr tp_axle, s: var array[2 * MAXOUTLETS + 1, SNum], pos: cint, T: array[MAXOUTLETS, tp_outlet], nouts: cint, x: cint, y: cint): bool =
-   var j, x2: cint
-   result = true
-
-   for i in 0..<pos:
-      j = i mod nouts; x2 = if i < nouts: x else: y
-      if s[i] == minus and outletForced(A, T[j].addr, x2): return false
 
 # *******************************************************************
 #  isReturn5() = set(result) |> if(return)
