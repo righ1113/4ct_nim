@@ -185,9 +185,9 @@ func checkBound(A: ptr tp_axle, po: array[2 * MAXOUTLETS, tp_posout], s: var arr
 
       if isGood(AA, po, s, pos):
          var
-            pos2:   cint = pos + 1
-            sPrime: array[2 * MAXOUTLETS + 1, SNum]
-         copyS(sPrime[0].addr, s[0].addr); sPrime[pos] = plus
+            pos2:   cint                            = pos + 1
+            sPrime: array[2 * MAXOUTLETS + 1, SNum] = s
+         sPrime[pos] = plus
          checkBound(AA, po, sPrime, maxch, pos2, depth + 1, lineno)
 
       if isReturn5(s, forcedch, allowedch, maxch, pos, po[pos].T): (AA.cFree; return 5)
@@ -205,14 +205,6 @@ func isGood(A: ptr tp_axle, po: array[2 * MAXOUTLETS, tp_posout], s: var array[2
 
    for i in 0..<pos:
       if s[i] == minus and outletForced(A, po[i].T, po[i].x): return false
-
-# *******************************************************************
-#  copyS() = for(i, set(sPrime) |> if(return))
-# *******************************************************************
-func copyS(sPrime: ptr SNum, s: ptr SNum) =
-   for i in 0..<(2 * MAXOUTLETS + 1):
-      (sPrime + i)[] = (s + i)[]
-      if (sPrime + i)[] == edge: return
 
 # *******************************************************************
 #  isReturn5() = set(result) |> if(return)
