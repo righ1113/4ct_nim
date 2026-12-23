@@ -155,7 +155,6 @@ proc checkHubcap(A: ptr tp_axle, str: cstring, lineno: cint) =
 func checkBound(A: ptr tp_axle, po: array[2 * MAXOUTLETS, tp_posout], s: var array[2 * MAXOUTLETS + 1, SNum], maxch: cint, pos: var cint, depth: cint, lineno: cint): int{.gcsafe, raises: [], discardable.} =
    var
       i, forcedch, allowedch: cint
-      sPrime:                 array[2 * MAXOUTLETS + 1, SNum]
       AA:                     ptr tp_axle
 
    # 1. getForceAllow() compute forced and permitted rules, allowedch, forcedch, update s
@@ -185,8 +184,10 @@ func checkBound(A: ptr tp_axle, po: array[2 * MAXOUTLETS, tp_posout], s: var arr
       if not outletBase(AA, po[pos].T, po[pos].x, bound): error("Unexpected error 321", lineno)
 
       if isGood(AA, po, s, pos):
+         var
+            pos2:   cint = pos + 1
+            sPrime: array[2 * MAXOUTLETS + 1, SNum]
          copyS(sPrime[0].addr, s[0].addr); sPrime[pos] = plus
-         var pos2 = pos + 1
          checkBound(AA, po, sPrime, maxch, pos2, depth + 1, lineno)
 
       if isReturn5(s, forcedch, allowedch, maxch, pos, po[pos].T): (AA.cFree; return 5)
