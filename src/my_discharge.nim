@@ -113,12 +113,11 @@ proc checkHubcap(A: ptr tp_axle, str: cstring, lineno: cint) =
       i:                 int     = 1
       ch:                cstring = str
       x, y, v:           array[MAXVAL + 2, cint]
-      s:                 array[2 * MAXOUTLETS + 1, SNum]
       outlet {.global.}: array[MAXOUTLETS, tp_outlet]
       nouts  {.global.}: cint
       pos:               cint = 0
 
-   # if(str==nil)
+   # if(str==nil) これ以降 outlet と nouts は変更しない
    if str == nil: (nouts = ReadOutlets(A, outlet[0].addr); return)
 
    # getXYV()
@@ -134,9 +133,10 @@ proc checkHubcap(A: ptr tp_axle, str: cstring, lineno: cint) =
 
    # for(i, checkBound())
    for i in 1..x[0]:
-      for j in 0..<(2 * nouts): s[j] = zero
-      if x[i] != y[i]: s[2 * nouts] = edge else: s[nouts] = edge
-      checkBound(A, s, outlet, nouts, x[i], y[i], v[i], pos, 0, lineno); pos = 0
+      block bkCheckBound:
+         var s: array[2 * MAXOUTLETS + 1, SNum] # zero 埋め
+         if x[i] != y[i]: s[2 * nouts] = edge else: s[nouts] = edge
+         checkBound(A, s, outlet, nouts, x[i], y[i], v[i], pos, 0, lineno); pos = 0
 
 # ***********************************************************************
 #  checkBound() = getForceAllow() |> return 3 |> reduce(return 4)
