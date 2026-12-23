@@ -18,12 +18,9 @@ const
 
 # type definitions
 type
-   tp_cond   {.bycopy.} = object
+   tp_cond {.bycopy.} = object
       n: cint
       m: cint
-   # tp_posout {.bycopy.} = object
-   #    T: ptr tp_outlet
-   #    x: cint
    OutletNum = enum
       forced, permitted, refl, bound
    SNum      = enum
@@ -116,17 +113,13 @@ proc checkHubcap(A: ptr tp_axle, str: cstring, lineno: cint) =
       i:                 int     = 1
       ch:                cstring = str
       x, y, v:           array[MAXVAL + 2, cint]
-      s:                 array[2 * MAXOUTLETS + 1, SNum] # zero 埋め
+      s:                 array[2 * MAXOUTLETS + 1, SNum]
       outlet {.global.}: array[MAXOUTLETS, tp_outlet]
       nouts  {.global.}: cint
-      # posout {.global.}: array[2 * MAXOUTLETS, tp_posout]
       pos:               cint = 0
 
    # if(str==nil)
-   if str == nil:
-      nouts = ReadOutlets(A, outlet[0].addr)
-      # for i in 0..<nouts: (posout[i].T, posout[i + nouts].T) = (outlet[i].addr, outlet[i].addr)
-      return
+   if str == nil: (nouts = ReadOutlets(A, outlet[0].addr); return)
 
    # getXYV()
    ch.chEq; ch.chNeq; ch.chEq; ch.chNeq; ch.chEq
@@ -141,13 +134,9 @@ proc checkHubcap(A: ptr tp_axle, str: cstring, lineno: cint) =
 
    # for(i, checkBound())
    for i in 1..x[0]:
-      # for j in 0..<nouts: (posout[j].x, s[j]) = (x[i], zero)
-      if x[i] != y[i]:
-         # for j in nouts..<(2 * nouts): (posout[j].x, s[j]) = (y[i], zero)
-         s[2 * nouts] = edge # to indicate end of list
-      else: s[nouts] = edge
-      checkBound(A, s, outlet, nouts, x[i], y[i], v[i], pos, 0, lineno); pos = 0
       for j in 0..<(2 * nouts): s[j] = zero
+      if x[i] != y[i]: s[2 * nouts] = edge else: s[nouts] = edge
+      checkBound(A, s, outlet, nouts, x[i], y[i], v[i], pos, 0, lineno); pos = 0
 
 # ***********************************************************************
 #  checkBound() = getForceAllow() |> return 3 |> reduce(return 4)
