@@ -180,10 +180,10 @@ func checkBound(A: ptr tp_axle, s: var array[2 * MAXOUTLETS + 1, SNum], T: array
 
       if isGoodFlg:
          var
-            pos₂: cint                            = pos + 1
-            s₂:   array[2 * MAXOUTLETS + 1, SNum] = s
+            p₂: cint                            = pos + 1
+            s₂: array[2 * MAXOUTLETS + 1, SNum] = s
          s₂[pos] = plus
-         checkBound(AA, s₂, T, nouts, x, y, maxch, pos₂, depth + 1, lineno)
+         checkBound(AA, s₂, T, nouts, x, y, maxch, p₂, depth + 1, lineno)
 
       s[pos] = minus; allowedch -= T[j].value
       if forcedch + allowedch <= maxch: (AA.cFree; return 5)
