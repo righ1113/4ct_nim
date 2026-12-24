@@ -27,7 +27,7 @@ type
       zero, plus, minus, edge
 
 # ポインタを 1要素分 進めるヘルパープロシージャを定義すると便利
-proc      `+`[T](p: ptr T, offset: int): ptr T = cast[ptr T](cast[uint](p) + uint(offset * sizeof(T)))
+proc      `+`[T](p: ptr T, offset: int): ptr T = cast[ptr T](cast[uint](p) + uint(offset * T.sizeof))
 template `+=`[T](p: ptr T, offset: int) = (p = p + offset)
 proc cMalloc(size: uint): pointer               {.importc: "malloc", header: "<stdlib.h>".}
 proc cFree(p: pointer)                          {.importc: "free",   header: "<stdlib.h>".}
@@ -58,8 +58,8 @@ proc main() =
    else:                  error("deg error.", -2)
 
    # init(cMalloc())
-   axles = cast[ptr tp_axle]  (cMalloc((MAXLEV + 1) * sizeof((tp_axle))))
-   sym   = cast[ptr tp_outlet](cMalloc((MAXSYM + 1) * sizeof((tp_outlet))))
+   axles = cast[ptr tp_axle]  (cMalloc((MAXLEV + 1) * tp_axle  .sizeof))
+   sym   = cast[ptr tp_outlet](cMalloc((MAXSYM + 1) * tp_outlet.sizeof))
    if axles == nil or sym == nil: error("By far not enough memory", -3)
    (axles.low[0], axles.upp[0]) = (deg, deg)
    for i in 1..(5 * deg): (axles.low[i], axles.upp[i]) = (5.cint, INFTY.cint)
@@ -170,7 +170,7 @@ func checkBound(A: ptr tp_axle, s: var array[2 * MAXOUTLETS + 1, SNum], T: array
 
    # 5. このアルゴリズムは「状態空間の深さ優先探索(DFS, バックトラック)」です。
    # (cMalloc() |> while(outletBase() |> checkBound(rec) |> cFree() |> return 5))
-   AA = cast[ptr tp_axle](cMalloc((MAXLEV + 1) * sizeof((tp_axle))))
+   AA = cast[ptr tp_axle](cMalloc((MAXLEV + 1) * tp_axle.sizeof))
    while s[pos] != edge:
       j = pos mod nouts; z = if pos < nouts: x else: y
       if s[pos] != zero or T[j].value < 0: (pos += 1; continue)
