@@ -168,7 +168,7 @@ func checkBound(A: ptr tp_axle, s: var array[2 * MAXOUTLETS + 1, SNum], T: array
       if reduce(A, lineno, 1): return 4
       else:                    error("Incorrect hubcap upper bound", lineno)
 
-   # 5. このアルゴリズムは「状態空間の深さ優先探索(バックトラック)」です。
+   # 5. このアルゴリズムは「状態空間の深さ優先探索(DFS, バックトラック)」です。
    # (cMalloc() |> while(outletBase() |> checkBound(rec) |> cFree() |> return 5))
    AA = cast[ptr tp_axle](cMalloc((MAXLEV + 1) * sizeof((tp_axle))))
    while s[pos] != edge:
