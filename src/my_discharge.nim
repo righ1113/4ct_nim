@@ -145,21 +145,19 @@ proc checkHubcap(A: ptr tp_axle, str: cstring, lineno: cint) =
 func checkBound(A: ptr tp_axle, s: var array[2 * MAXOUTLETS + 1, SNum], T: array[MAXOUTLETS, tp_outlet],
    nouts: cint, x: cint, y: cint, maxch: cint, pos: var cint, depth: cint, lineno: cint): int{.gcsafe, raises: [], discardable.} =
    var
-      i, j, x2, forcedch, allowedch: cint
-      AA:                            ptr tp_axle
-      isGoodFlg:                     bool = true
+      i, j, z, forcedch, allowedch: cint
+      AA:                           ptr tp_axle
+      isGoodFlg:                    bool = true
 
    # 1. getForceAllow() compute forced and permitted rules, allowedch, forcedch, update s
    while s[i] != edge:
-      j = i mod nouts; x2 = if i < nouts: x else: y
-
-      if s[i] == minus and outletForced(A, T[j].addr, x2): isGoodFlg = false # 5. で使う
-
+      j = i mod nouts; z = if i < nouts: x else: y
+      if s[i] == minus and outletForced(A, T[j].addr, z): isGoodFlg = false # 5. で使う
       if s[i] == plus: forcedch += T[j].value
       if s[i] == zero:
-         if          outletForced(A, T[j].addr, x2): (s[i] = plus; forcedch += T[j].value)
-         elif not outletPermitted(A, T[j].addr, x2): s[i]  = minus
-         elif T[j].value > 0:                        allowedch += T[j].value
+         if          outletForced(A, T[j].addr, z): (s[i] = plus; forcedch += T[j].value)
+         elif not outletPermitted(A, T[j].addr, z): s[i]  = minus
+         elif T[j].value > 0:                       allowedch += T[j].value
       i += 1
 
    # 3. return 3
@@ -174,35 +172,26 @@ func checkBound(A: ptr tp_axle, s: var array[2 * MAXOUTLETS + 1, SNum], T: array
    # (cMalloc() |> while(outletBase() |> checkBound(rec) |> cFree() |> return 5))
    AA = cast[ptr tp_axle](cMalloc((MAXLEV + 1) * sizeof((tp_axle))))
    while s[pos] != edge:
-      j = pos mod nouts; x2 = if pos < nouts: x else: y
+      j = pos mod nouts; z = if pos < nouts: x else: y
       if s[pos] != zero or T[j].value < 0: (pos += 1; continue)
 
       copyAxle(AA, A)
-      if not outletBase(AA, T[j].addr, x2, bound): error("Unexpected error 321", lineno)
+      if not outletBase(AA, T[j].addr, z, bound): error("Unexpected error 321", lineno)
 
       if isGoodFlg:
          var
-            pos2:   cint                            = pos + 1
-            sPrime: array[2 * MAXOUTLETS + 1, SNum] = s
-         sPrime[pos] = plus
-         checkBound(AA, sPrime, T, nouts, x, y, maxch, pos2, depth + 1, lineno)
+            pos₂: cint                            = pos + 1
+            s₂:   array[2 * MAXOUTLETS + 1, SNum] = s
+         s₂[pos] = plus
+         checkBound(AA, s₂, T, nouts, x, y, maxch, pos₂, depth + 1, lineno)
 
-      if isReturn5(s[pos].addr, forcedch, allowedch, maxch, T[j].addr): (AA.cFree; return 5)
+      s[pos] = minus; allowedch -= T[j].value
+      if forcedch + allowedch <= maxch: (AA.cFree; return 5)
 
       pos += 1
 
    # 6. error()
    error("Unexpected error 101", lineno)
-
-# *******************************************************************
-#  isReturn5() = set(result) |> if(return)
-# *******************************************************************
-func isReturn5(s: ptr SNum, forcedch: cint, allowedch: var cint, maxch: cint, T: ptr tp_outlet): bool =
-   result = false
-
-   s[]        = minus
-   allowedch -= T.value
-   if forcedch + allowedch <= maxch: return true
 
 # ***********************************************************************
 #  checkCondition() = set(A, (A+1)) |> set(T) |> set(cond)
