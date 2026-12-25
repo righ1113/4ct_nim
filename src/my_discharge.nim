@@ -196,7 +196,7 @@ proc checkBound(A: ptr tp_axle, s: var array[2 * MAXOUTLETS + 1, SNum], T: array
 # ***********************************************************************
 #  checkCondition() = set(A, (A+1)) |> set(T) |> set(cond)
 # ***********************************************************************
-func checkCondition(cond: var array[MAXLEV + 1, tp_cond], S: cstring, A: ptr tp_axle, sym: ptr tp_outlet, nosym: var cint, lev: cint, lineno: cint) =
+proc checkCondition(cond: var array[MAXLEV + 1, tp_cond], S: cstring, A: ptr tp_axle, sym: ptr tp_outlet, nosym: var cint, lev: cint, lineno: cint) =
    let deg: cint = A.low[0]
    var
       n, m, i, j: cint
@@ -238,7 +238,7 @@ func checkCondition(cond: var array[MAXLEV + 1, tp_cond], S: cstring, A: ptr tp_
 # ***********************************************************************
 #  checkSymmetry() = if(error())*2 |> (for(i) |> if(error())) |> if(error())*2
 # ***********************************************************************
-func checkSymmetry(S: cstring, A: ptr tp_axle, sym: ptr tp_outlet, nosym: cint, lineno: cint) =
+proc checkSymmetry(S: cstring, A: ptr tp_axle, sym: ptr tp_outlet, nosym: cint, lineno: cint) =
    var
       k, epsilon, level, line: cint
       ii:                      cint          = nosym
