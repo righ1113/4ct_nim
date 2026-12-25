@@ -142,7 +142,7 @@ proc checkHubcap(A: ptr tp_axle, str: cstring, lineno: cint) =
 #  checkBound() = getForceAllow() |> return 3 |> reduce(return 4)
 #     |> (cMalloc() |> while(outletBase() |> checkBound(rec) |> cFree() |> return 5)) |> error()
 # ***********************************************************************
-func checkBound(A: ptr tp_axle, s: var array[2 * MAXOUTLETS + 1, SNum], T: array[MAXOUTLETS, tp_outlet],
+proc checkBound(A: ptr tp_axle, s: var array[2 * MAXOUTLETS + 1, SNum], T: array[MAXOUTLETS, tp_outlet],
    nouts: cint, x: cint, y: cint, maxch: cint, pos: var cint, depth: cint, lineno: cint): int{.gcsafe, raises: [], discardable.} =
    var
       i, j, z, forcedch, allowedch: cint
