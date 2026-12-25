@@ -18,3 +18,4 @@ proc doFan*(a1: cint; a2: cint; a3: cint; a4: tp_adjmat) {.importc, cdecl.}
 proc copyAxle*(a1: ptr tp_axle; a2: ptr tp_axle) {.importc, cdecl.}
 proc printAxle*(a1: ptr tp_axle) {.importc, cdecl.}
 proc error*(a1: cstring; a2: cint) {.importc, cdecl.}
+proc getAdjmat*(a1: ptr tp_axle, a4: tp_adjmat) {.importc, cdecl.}

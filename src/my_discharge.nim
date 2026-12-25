@@ -118,7 +118,7 @@ proc checkHubcap(A: ptr tp_axle, str: cstring, lineno: cint) =
       pos:               cint = 0
 
    # if(str==nil) これ以降 outlet と nouts は変更しない
-   if str == nil: (nouts = ReadOutlets(A, outlet[0].addr); return)
+   if str == nil: (nouts = readOutlets(A, outlet[0].addr); return)
 
    # getXYV()
    ch.chEq; ch.chNeq; ch.chEq; ch.chNeq; ch.chEq
