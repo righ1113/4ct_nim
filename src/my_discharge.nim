@@ -15,6 +15,7 @@ const
       "data/present9.txt",
       "data/present10.txt",
       "data/present11.txt"]
+   PRINTREDUCE = 1
 
 # type definitions
 type
@@ -75,7 +76,7 @@ proc main() =
       of 'S':
          checkSymmetry(ch, A, sym, nosym, lineno)
       of 'R':
-         if not reduce(A, lineno, 1): error("Reducibility failed", lineno)
+         if not reduce(A, lineno, PRINTREDUCE): error("Reducibility failed", lineno)
       of 'H':
          checkHubcap(A, line.cstring, lineno)
       of 'C':
@@ -144,14 +145,18 @@ proc checkBound(A: ptr tp_axle, s: var array[2 * MAXOUTLETS + 1, SNum], T: array
       isGoodFlg:                    bool = true
 
    # 1. getForceAllow() compute forced and permitted rules, allowedch, forcedch, update s
-   while s[i] != edge:
+   while true:
+      {.computedGoto.}
       j = i mod nouts; z = if i < nouts: x else: y
-      if s[i] == minus and outletForced(A, T[j].addr, z): isGoodFlg = false # 5. で使う
-      if s[i] == plus: forcedch += T[j].value
-      if s[i] == zero:
+      case s[i]
+      of minus:
+         if outletForced(A, T[j].addr, z): isGoodFlg = false # 5. で使う
+      of plus: forcedch += T[j].value
+      of zero:
          if          outletForced(A, T[j].addr, z): (s[i] = plus; forcedch += T[j].value)
          elif not outletPermitted(A, T[j].addr, z): s[i]  = minus
          elif T[j].value > 0:                       allowedch += T[j].value
+      of edge: break
       i += 1
 
    # 3. return 3
@@ -159,7 +164,7 @@ proc checkBound(A: ptr tp_axle, s: var array[2 * MAXOUTLETS + 1, SNum], T: array
 
    # 4. reduce(return 4)
    if forcedch > maxch:
-      if reduce(A, lineno, 1): return 4
+      if reduce(A, lineno, PRINTREDUCE): return 4
       else:                    error("Incorrect hubcap upper bound", lineno)
 
    # 5. このアルゴリズムは「状態空間の深さ優先探索(DFS, バックトラック)」です。
