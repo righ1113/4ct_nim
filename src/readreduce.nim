@@ -6,14 +6,12 @@ proc fprintf(stream: FILE; format: cstring): cint {.importc, cdecl, header: "<st
 proc fflush(stream: FILE): cint {.importc, cdecl, header: "<stdio.h>".}
 proc fopen(path, mode: cstring): FILE {.importc, cdecl, header: "<stdio.h>".}
 proc fclose(stream: FILE): cint {.importc, cdecl, header: "<stdio.h>".}
-proc malloc(size: csize_t): pointer {.importc, cdecl, header: "<stdlib.h>".}
-proc free(mem: pointer) {.importc, cdecl, header: "<stdlib.h>".}
 proc exit(status: cint) {.importc, cdecl, header: "<stdlib.h>", noreturn.}
 var stdout {.importc, header: "<stdio.h>".}: FILE
 var stderr {.importc, header: "<stdio.h>".}: FILE
 
 template ALLOC(dst, count, typ: untyped) =
-   dst = cast[typeof(dst)](malloc(csize_t(count * sizeof(typ))))
+   dst = cast[typeof(dst)](cMalloc(uint(count * sizeof(typ))))
    if dst == nil:
       discard fprintf(stderr, "Out of memory\n")
       exit(1)
@@ -256,7 +254,7 @@ proc GetConf*(conf: ptr tp_confmat; redquestions: tp_question_list): cint =
             cast[uint](currentConf) + uint(sizeof(tp_confmat)))
       inc(noconf)
    if not nonull:
-      free(currentConf)
+      cFree(currentConf)
    discard printf("Total of %d configurations.\n", noconf)
    discard fflush(stdout)
    discard fclose(F)
@@ -585,6 +583,26 @@ var
    B: ptr tp_axle
    redquestions: tp_question_list
 
+proc reduceFree*() =
+   if Astack != nil:
+      for i in 0..<MAXASTACK:
+         if Astack[i] != nil:
+            cFree(Astack[i])
+            Astack[i] = nil
+      cFree(Astack)
+      Astack = nil
+   if B != nil:
+      cFree(B)
+      B = nil
+   if redquestions != nil:
+      cFree(redquestions)
+      redquestions = nil
+   if conf != nil:
+      cFree(conf)
+      conf = nil
+   naxles = 0
+   noconf = 0
+
 ## *******************************************************************
 ##         reduce
 ## If A==NULL it initializes by allocating memory and reading reducible
@@ -610,14 +628,14 @@ proc reduce*(A: ptr tp_axle; lineno: cint; print: cint): bool{.discardable.} =
          ALLOC(Astack[i], 1, tp_axle)
          inc(i)
       ALLOC(B, 1, tp_axle)
-      redquestions = cast[tp_question_list](malloc(csize_t(CONFS * sizeof(tp_question))))
+      redquestions = cast[tp_question_list](cMalloc(uint(CONFS * sizeof(tp_question))))
       if redquestions == nil:
          discard fflush(stdout)
          discard fprintf(stderr,
                            "Insufficient memory. Additional %ld KBytes needed\n",
                            cast[clong](CONFS * sizeof(tp_question) div 1024))
          exit(27)
-      conf = cast[ptr tp_confmat](malloc(csize_t(CONFS * sizeof(tp_confmat))))
+      conf = cast[ptr tp_confmat](cMalloc(uint(CONFS * sizeof(tp_confmat))))
       if conf == nil:
          discard printf("Not enough memory to store unavoidable set. Additional %ld KBytes needed.\n",
                         cast[clong](CONFS * sizeof(tp_confmat) div 1024))

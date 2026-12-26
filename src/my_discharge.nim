@@ -90,7 +90,7 @@ proc main() =
       lev -= 1
 
    # cFree()
-   axles.cFree; sym.cFree
+   axles.cFree; sym.cFree; reduceFree()
 
    "end.".echo
 
