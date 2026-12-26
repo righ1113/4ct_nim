@@ -12,6 +12,16 @@ type
       low*: tp_vertices
       upp*: tp_vertices
 
+
+# ポインタを 1要素分 進めるヘルパープロシージャを定義すると便利
+proc      `+`*[T](p: ptr T, offset: int): ptr T = cast[ptr T](cast[uint](p) + uint(offset * T.sizeof))
+template `+=`*[T](p: ptr T, offset: int) = (p = p + offset)
+proc cMalloc*(size: uint): pointer               {.importc: "malloc", header: "<stdlib.h>".}
+proc cFree*(p: pointer)                          {.importc: "free",   header: "<stdlib.h>".}
+proc cSscanf*(s: cstring, format: cstring): cint {.importc: "sscanf", header: "<stdio.h>", varargs.}
+# proc cPrintf(            format: cstring): cint {.importc: "printf", header: "<stdio.h>", varargs.}
+
+
 proc doFan*(deg: cint, i: cint, k: cint, adjmat: var tp_adjmat) =
    var
       a = if i == 1: 2 * deg else: deg + i - 1

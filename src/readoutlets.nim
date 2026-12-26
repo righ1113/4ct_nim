@@ -16,10 +16,6 @@ type
       upp*: array[17, cint]
 
 
-# ポインタを 1要素分 進めるヘルパープロシージャを定義すると便利
-proc      `+`[T](p: ptr T, offset: int): ptr T = cast[ptr T](cast[uint](p) + uint(offset * T.sizeof))
-template `+=`[T](p: ptr T, offset: int) = (p = p + offset)
-
 ## *******************************************************************
 ##         doOutlet
 ## Creates one outlet T from input data. The sign of "number" determines
