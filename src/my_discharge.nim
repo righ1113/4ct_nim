@@ -150,12 +150,12 @@ proc checkBound(A: ptr tp_axle, s: var array[2 * MAXOUTLETS + 1, SNum], T: array
       j = i mod nouts; z = if i < nouts: x else: y
       case s[i]
       of minus:
-         if outletForced(A, T[j].addr, z): isGoodFlg = false # 5. で使う
-      of plus: forcedch += T[j].value
+         if          outletForced(A, T[j].addr, z): isGoodFlg = false # 5. で使う
       of zero:
          if          outletForced(A, T[j].addr, z): (s[i] = plus; forcedch += T[j].value)
          elif not outletPermitted(A, T[j].addr, z): s[i]  = minus
          elif T[j].value > 0:                       allowedch += T[j].value
+      of plus: forcedch += T[j].value
       of edge: break
       i += 1
 
@@ -165,7 +165,7 @@ proc checkBound(A: ptr tp_axle, s: var array[2 * MAXOUTLETS + 1, SNum], T: array
    # 4. reduce(return 4)
    if forcedch > maxch:
       if reduce(A, lineno, PRINTREDUCE): return 4
-      else:                    error("Incorrect hubcap upper bound", lineno)
+      else:                              error("Incorrect hubcap upper bound", lineno)
 
    # 5. このアルゴリズムは「状態空間の深さ優先探索(DFS, バックトラック)」です。
    # (cMalloc() |> while(outletBase() |> checkBound(rec) |> cFree() |> return 5))
