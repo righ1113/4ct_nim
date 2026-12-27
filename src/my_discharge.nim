@@ -142,7 +142,7 @@ proc checkBound(A: ptr tp_axle, s: var array[2 * MAXOUTLETS + 1, SNum], T: array
    var
       i, j, z, forcedch, allowedch: cint
       AA:                           ptr tp_axle
-      isGoodFlg:                    bool = true
+      recursive:                    bool = true
 
    # 1. getForceAllow() compute forced and permitted rules, allowedch, forcedch, update s
    while true:
@@ -150,7 +150,7 @@ proc checkBound(A: ptr tp_axle, s: var array[2 * MAXOUTLETS + 1, SNum], T: array
       j = i mod nouts; z = if i < nouts: x else: y
       case s[i]
       of minus:
-         if          outletForced(A, T[j].addr, z): isGoodFlg = false # 5. で使う
+         if          outletForced(A, T[j].addr, z): recursive = false # 5. で使う
       of zero:
          if          outletForced(A, T[j].addr, z): (s[i] = plus; forcedch += T[j].value)
          elif not outletPermitted(A, T[j].addr, z): s[i]  = minus
@@ -177,7 +177,7 @@ proc checkBound(A: ptr tp_axle, s: var array[2 * MAXOUTLETS + 1, SNum], T: array
       copyAxle(AA, A)
       if not outletBase(AA, T[j].addr, z, bound): error("Unexpected error 321", lineno)
 
-      if isGoodFlg:
+      if recursive:
          var
             p₂: cint                            = pos + 1
             s₂: array[2 * MAXOUTLETS + 1, SNum] = s
