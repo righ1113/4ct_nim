@@ -21,21 +21,21 @@ template INDUCHECK(aa, bb, cc: untyped) =
       error("Isomorphism not induced", lineno)
 
 const
-   UNAVSET* = "data/unavoidable.txt"
-   CONFS* = 640
-   MAXELIST* = 134
-   MAXASTACK* = 5
+   UNAVSET = "data/unavoidable.txt"
+   CONFS = 640
+   MAXELIST = 134
+   MAXASTACK = 5
 
 type
-   tp_query* {.bycopy.} = object
-      u*: cint
-      v*: cint
-      z*: cint
-      xi*: cint
-   tp_question* = array[VERTS, tp_query]
+   tp_query {.bycopy.} = object
+      u:  cint
+      v:  cint
+      z:  cint
+      xi: cint
+   tp_question = array[VERTS, tp_query]
    tp_question_list = ptr UncheckedArray[tp_question]
    tp_axle_ptr_list = ptr UncheckedArray[ptr tp_axle]
-   tp_edgelist* = array[12, array[9, array[MAXELIST, cint]]]
+   tp_edgelist = array[12, array[9, array[MAXELIST, cint]]]
 
 
 ## *******************************************************************
@@ -45,7 +45,7 @@ type
 ## and Q[1].v to be the ring-size of L. Also sets Q[n+1].u=-1 to
 ## indicate end
 ## *******************************************************************
-proc GetQuestion*(L: tp_confmat; Q: var tp_question) =
+proc GetQuestion(L: tp_confmat; Q: var tp_question) =
    var
       nverts: cint
       max: cint
@@ -172,7 +172,7 @@ proc GetQuestion*(L: tp_confmat; Q: var tp_question) =
 ## *********************************************************************
 ##         Radius  Prints an error message and exits if L does not have radius at most two.
 ## **********************************************************************
-proc Radius*(L: tp_confmat) =
+proc Radius(L: tp_confmat) =
    var
       i: cint
       j: cint
@@ -220,7 +220,7 @@ proc Radius*(L: tp_confmat) =
 ## a question for L and stores it in redquestions[i], and if conf!=NULL it
 ## stores L in conf[i].
 ## ********************************************************************
-proc GetConf*(conf: ptr tp_confmat; redquestions: tp_question_list): cint =
+proc GetConf(conf: ptr tp_confmat; redquestions: tp_question_list): cint =
    var
       noconf: cint
       nonull: bool
@@ -265,7 +265,7 @@ proc GetConf*(conf: ptr tp_confmat; redquestions: tp_question_list): cint =
 ## Verifies that image is an isomorphism between L and a well-positioned
 ## induced subconfiguration K of the skeleton of A
 ## *******************************************************************
-proc CheckIso*(L: tp_confmat; A: ptr tp_axle; image: tp_vertices; lineno: cint) =
+proc CheckIso(L: tp_confmat; A: ptr tp_axle; image: tp_vertices; lineno: cint) =
    var
       i: cint
       u: cint
@@ -404,7 +404,7 @@ proc CheckIso*(L: tp_confmat; A: ptr tp_axle; image: tp_vertices; lineno: cint) 
 ## ********************************************************************
 ##   rootedSubConf   See "subConf" below.
 ## *********************************************************************
-proc rootedSubConf*(degree: tp_vertices; adjmat: tp_adjmat; question: tp_question; image: var tp_vertices; x: cint; y: cint; clockwise: cint): bool =
+proc rootedSubConf(degree: tp_vertices; adjmat: tp_adjmat; question: tp_question; image: var tp_vertices; x: cint; y: cint; clockwise: cint): bool =
    var
       deg: cint
       j: cint
@@ -456,7 +456,7 @@ proc rootedSubConf*(degree: tp_vertices; adjmat: tp_adjmat; question: tp_questio
 ## into image, and sets image[0] to 1 if the isomorphism is orientation-
 ## preserving, and 0 if it is orientation-reversing.
 ## ********************************************************************
-proc subConf*(adjmat: tp_adjmat; degree: tp_vertices; question: tp_question; edgelist: tp_edgelist; image: var tp_vertices): bool =
+proc subConf(adjmat: tp_adjmat; degree: tp_vertices; question: tp_question; edgelist: tp_edgelist; image: var tp_vertices): bool =
    var
       i: cint
       x: cint
@@ -478,7 +478,7 @@ proc subConf*(adjmat: tp_adjmat; degree: tp_vertices; question: tp_question; edg
 ##   addToList   See "GetEdgeList" above.
 ## *********************************************************************
 ##  adds the pair u,v to edgelist
-proc addToList*(edgelist: var tp_edgelist; u: cint; v: cint; degree: tp_vertices) =
+proc addToList(edgelist: var tp_edgelist; u: cint; v: cint; degree: tp_vertices) =
    var
       a: cint
       b: cint
@@ -515,7 +515,7 @@ proc addToList*(edgelist: var tp_edgelist; u: cint; v: cint; degree: tp_vertices
 ## adjacent vertices u,v of the skeleton of A with degrees a,b, respectively
 ## such that either a<=8 or u=0.
 ## *********************************************************************
-proc getEdgelist*(A: ptr tp_axle; edgelist: var tp_edgelist) =
+proc getEdgelist(A: ptr tp_axle; edgelist: var tp_edgelist) =
    var
       a: cint
       b: cint
@@ -575,6 +575,8 @@ proc getEdgelist*(A: ptr tp_axle; edgelist: var tp_edgelist) =
       addToList(edgelist, b, e, A.upp)
       inc(i)
 
+## *******************************************************************
+## *******************************************************************
 var
    naxles: cint
    noconf: cint
@@ -583,6 +585,8 @@ var
    B: ptr tp_axle
    redquestions: tp_question_list
 
+## *******************************************************************
+## *******************************************************************
 proc reduceFree*() =
    if Astack != nil:
       for i in 0..<MAXASTACK:
@@ -663,6 +667,7 @@ proc reduce*(A: ptr tp_axle; lineno: cint; print: cint): bool{.discardable.} =
       if h == noconf:
          if print != 0: discard printf("Not reducible %d\n", h)
          return false
+
       redverts = redquestions[h][1].u
       redring = redquestions[h][1].v
       ##  the above are no vertices and ring-size of free completion of K
@@ -671,13 +676,11 @@ proc reduce*(A: ptr tp_axle; lineno: cint; print: cint): bool{.discardable.} =
          discard printf("Conf(%d,%d,%d): ", h div 70 + 1, (h mod 70) div 7 + 1, h mod 7 + 1)
          j = 1
          while j <= redverts:
-            if image[j] != -1:
-               discard printf(" %d(%d)", image[j], j)
+            if image[j] != -1: discard printf(" %d(%d)", image[j], j)
             inc(j)
          discard printf("\n")
       if conf != nil:
-         let currentConf = cast[ptr tp_confmat](
-            cast[uint](conf) + uint(h) * uint(sizeof(tp_confmat)))
+         let currentConf = cast[ptr tp_confmat](cast[uint](conf) + uint(h) * uint(sizeof(tp_confmat)))
          CheckIso(currentConf[], B, image, lineno)
       i = redring + 1
       while i <= redverts:
