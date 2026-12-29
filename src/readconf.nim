@@ -2,7 +2,7 @@ import std/[strutils]
 
 const
    VERTS* = 27
-   DEG* = 13
+   DEG*   = 13
 
 type
    tp_confmat* = array[VERTS, array[DEG, clong]]

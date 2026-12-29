@@ -4,7 +4,7 @@ import
    sequtils
 
 const
-   RULEFILE* = "data/rules.txt"
+   RULEFILE    = "data/rules.txt"
    MAXOUTLETS* = 110
 
 type
@@ -12,9 +12,9 @@ type
       number*:  cint
       nolines*: cint
       value*:   cint
-      pos*: array[17, cint]
-      low*: array[17, cint]
-      upp*: array[17, cint]
+      pos*:     array[17, cint]
+      low*:     array[17, cint]
+      upp*:     array[17, cint]
 
 
 ## *******************************************************************
@@ -23,7 +23,7 @@ type
 ## whether r(T)=1 or r(T)=-1. The order of arguments X, Y determines sense
 ## (clockwise/counterclockwise).
 ## *******************************************************************
-proc doOutlet*(A: ptr tp_axle; number: cint; X: array[17, cint]; Y: array[17, cint]; z: array[17, cint];
+proc doOutlet(A: ptr tp_axle; number: cint; X: array[17, cint]; Y: array[17, cint]; z: array[17, cint];
                      b: array[17, cint]; T: ptr tp_outlet; lineno: cint): bool =
    var
       i: cint
