@@ -621,6 +621,7 @@ proc reduce*(A: ptr tp_axle; lineno: cint; print: cint): bool{.discardable.} =
    var edgelist: tp_edgelist
    var adjmat: tp_adjmat
    var image: tp_vertices
+
    if A == nil:
       ALLOC(Astack, MAXASTACK, ptr tp_axle)
       i = 0
@@ -643,8 +644,8 @@ proc reduce*(A: ptr tp_axle; lineno: cint; print: cint): bool{.discardable.} =
          discard fflush(stdout)
       noconf = GetConf(conf, redquestions)
       return false
-   if print != 0:
-      discard printf("Testing reducibility. Putting input axle on stack.\n")
+
+   if print != 0: discard printf("Testing reducibility. Putting input axle on stack.\n")
    copyAxle(Astack[0], A)
    naxles = 1
    while naxles > 0:
@@ -657,12 +658,10 @@ proc reduce*(A: ptr tp_axle; lineno: cint; print: cint): bool{.discardable.} =
       getEdgelist(B, edgelist)
       h = 0
       while h < noconf:
-         if subConf(adjmat, B.upp, redquestions[h], edgelist, image):
-            break
+         if subConf(adjmat, B.upp, redquestions[h], edgelist, image): break
          inc(h)
       if h == noconf:
-         if print != 0:
-            discard printf("Not reducible %d\n", h)
+         if print != 0: discard printf("Not reducible %d\n", h)
          return false
       redverts = redquestions[h][1].u
       redring = redquestions[h][1].v
@@ -697,6 +696,6 @@ proc reduce*(A: ptr tp_axle; lineno: cint; print: cint): bool{.discardable.} =
          Astack[naxles].upp[v] = B.upp[v] - 1
          inc(naxles)
          inc(i)
-   if print != 0:
-      discard printf("All possibilities for lower degrees tested\n")
+
+   if print != 0: discard printf("All possibilities for lower degrees tested\n")
    return true
