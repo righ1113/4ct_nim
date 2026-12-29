@@ -1,6 +1,7 @@
 import
    readutil,
-   strutils
+   strutils,
+   sequtils
 
 const
    RULEFILE* = "data/rules.txt"
@@ -114,15 +115,8 @@ proc readOutlets*(A: ptr tp_axle; outlet: ptr tp_outlet): cint =
    var T: ptr tp_outlet
    var U: array[17, cint] = [0, 0, 0, 1, 0, 3, 2, 1, 4, 3, 8, 3, 0, 0, 5, 6, 15]
    var V: array[17, cint] = [0, 0, 1, 0, 2, 0, 1, 3, 2, 5, 2, 9, 4, 12, 0, 1, 1]
-   ##  See the last paragraph of [D, Section 2].
-   # F = fopen(RULEFILE, "r")
-   # if F == nil:
-   #   cast[nil](fflush(stdout))
-   #   cast[nil](fprintf(stderr, "Unable to open file %s for reading\n", RULEFILE))
-   #   exit(405)
-   # cast[nil](printf("Reading rules from file `%s\'.\n", RULEFILE))
-   # cast[nil](fflush(stdout))
    n = -1
+
    ##  size of M(T) or -1 if there is no T
    T = outlet
    norules = 0
@@ -134,8 +128,12 @@ proc readOutlets*(A: ptr tp_axle; outlet: ptr tp_outlet): cint =
    except IOError:
       error("Unable to open file " & RULEFILE & " for reading", lineno)
 
-   var line: string
-   while file.readLine(line):
+   let ruleLines = toSeq(file.lines)
+   file.close()
+   var lineIndex = 0
+   while lineIndex < ruleLines.len:
+      var line = ruleLines[lineIndex]
+      inc(lineIndex)
       ch = line.cstring
       while ch[0] == ' ' or ch[0] == '\t':
          ## ignored statement
@@ -172,8 +170,10 @@ proc readOutlets*(A: ptr tp_axle; outlet: ptr tp_outlet): cint =
             b[1] = fields[2].parseInt.cint
          except ValueError:
             error("Unable to read source or sink", lineno)
-         if not file.readLine(line):
+         if lineIndex >= ruleLines.len:
             error("Unexpected end of rule file", lineno)
+         line = ruleLines[lineIndex] # 追加読み
+         inc(lineIndex)
          inc(lineno)
          ch = line.cstring
          while ch[0] == ' ' or ch[0] == '\t':
@@ -207,6 +207,6 @@ proc readOutlets*(A: ptr tp_axle; outlet: ptr tp_outlet): cint =
             inc(nouts)
             T += 1
       inc(lineno)
-   file.close()
+
    echo("Total of ", norules, " rules resulted in ", nouts, " outlets of degree ", A.low[0])
    return nouts
