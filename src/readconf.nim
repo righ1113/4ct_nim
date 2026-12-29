@@ -14,12 +14,6 @@ proc printf(format: cstring): cint
 proc exit(status: cint): void
    {.importc, cdecl, header: "<stdlib.h>", noreturn.}
 
-template putA(A: ptr clong, i, j: int, value: clong) =
-   (cast[ptr UncheckedArray[clong]](A))[i * DEG + j] = value
-
-template getA(A: ptr clong, i, j: int): clong =
-   (cast[ptr UncheckedArray[clong]](A))[i * DEG + j]
-
 proc readLine(F: FILE, s: var array[256, char]): bool =
    let p = fgets(cast[cstring](addr s[0]), cint(s.len), F)
    if p == nil:
@@ -41,7 +35,7 @@ proc readErr(n: int, name: string) =
       cint(n), name.cstring)
    exit(cint(57))
 
-proc ReadConf*(A: ptr clong, F: FILE, C: ptr clong): bool =
+proc ReadConf*(A: var tp_confmat, F: FILE, C: ptr clong): bool =
    var
       S, name: array[256, char]
       nameText = ""
@@ -66,10 +60,8 @@ proc ReadConf*(A: ptr clong, F: FILE, C: ptr clong): bool =
    if vals.len != 4:
       discard printf("error on line 2 while reading %s\n", nameText.cstring)
       exit(cint(11))
-   putA(A, 0, 0, clong(vals[0]))
-   putA(A, 0, 1, clong(vals[1]))
-   putA(A, 0, 2, clong(vals[2]))
-   putA(A, 0, 3, clong(vals[3]))
+   for j, value in vals:
+      A[0][j] = clong(value)
    n = vals[0]
    r = vals[1]
    if n >= VERTS:
@@ -85,7 +77,7 @@ proc ReadConf*(A: ptr clong, F: FILE, C: ptr clong): bool =
       discard printf("error on line 3 while reading %s\n", nameText.cstring)
       exit(cint(13))
    for j in 0..<vals.len:
-      putA(A, 0, 4 + j, clong(vals[j]))
+      A[0][4 + j] = clong(vals[j])
 
    for i in 1..n:
       if not readLine(F, S):
@@ -97,7 +89,7 @@ proc ReadConf*(A: ptr clong, F: FILE, C: ptr clong): bool =
          discard printf("error while reading vertex %ld of %s\n",
             clong(i), nameText.cstring)
          exit(cint(14))
-      putA(A, i, 0, clong(vals[1]))
+      A[i][0] = clong(vals[1])
       if vals[1] >= DEG:
          discard printf("Vertex degree larger than %d in %s\n",
             cint(DEG - 1), nameText.cstring)
@@ -107,7 +99,7 @@ proc ReadConf*(A: ptr clong, F: FILE, C: ptr clong): bool =
             clong(vals.len - 1), clong(i), nameText.cstring)
          exit(cint(15))
       for j in 1..vals[1]:
-         putA(A, i, j, clong(vals[j + 1]))
+         A[i][j] = clong(vals[j + 1])
 
    if C != nil:
       (cast[ptr UncheckedArray[clong]](C))[0] = clong(n)
@@ -147,63 +139,63 @@ proc ReadConf*(A: ptr clong, F: FILE, C: ptr clong): bool =
    if r < 2 or n <= r:
       readErr(1, nameText)
    for i in 1..r:
-      if getA(A, i, 0) < 3 or getA(A, i, 0) >= n:
+      if A[i][0] < 3 or A[i][0] >= n:
          readErr(2, nameText)
    for i in r + 1..n:
-      if getA(A, i, 0) < 5 or getA(A, i, 0) >= n:
+      if A[i][0] < 5 or A[i][0] >= n:
          readErr(2, nameText)
 
    for i in 1..n:
-      for j in 1..getA(A, i, 0).int:
-         if getA(A, i, j) < 1 or getA(A, i, j) > n:
+      for j in 1..A[i][0].int:
+         if A[i][j] < 1 or A[i][j] > n:
             readErr(3, nameText)
 
    for i in 1..r:
-      if getA(A, i, 1) != (if i == r: 1 else: i + 1):
+      if A[i][1] != (if i == r: 1 else: i + 1):
          readErr(4, nameText)
-      if getA(A, i, getA(A, i, 0).int) != (if i == 1: r else: i - 1):
+      if A[i][A[i][0].int] != (if i == 1: r else: i - 1):
          readErr(4, nameText)
-      for j in 2..<getA(A, i, 0).int:
-         if getA(A, i, j) <= r or getA(A, i, j) > n:
+      for j in 2..<A[i][0].int:
+         if A[i][j] <= r or A[i][j] > n:
             readErr(4, nameText)
 
    k = 0
    for i in 1..n:
-      k += getA(A, i, 0).int
+      k += A[i][0].int
    if k != 6 * (n - 1) - 2 * r:
       readErr(5, nameText)
 
    for i in r + 1..n:
       k = 0
-      d = getA(A, i, 0).int
+      d = A[i][0].int
       for j in 1..d:
          let nextJ = if j < d: j + 1 else: 1
-         if getA(A, i, j) > r and getA(A, i, nextJ) <= r:
+         if A[i][j] > r and A[i][nextJ] <= r:
             inc(k)
-            if getA(A, i, (if j < d - 1: j + 2 else: j + 2 - d)) <= r:
+            if A[i][(if j < d - 1: j + 2 else: j + 2 - d)] <= r:
                inc(k)
       if k > 2:
          readErr(6, nameText)
 
    for i in 1..n:
-      for j in 1..getA(A, i, 0).int:
-         if j == getA(A, i, 0).int:
+      for j in 1..A[i][0].int:
+         if j == A[i][0].int:
             if i <= r:
                continue
-            a = getA(A, i, 1).int
+            a = A[i][1].int
          else:
-            a = getA(A, i, j + 1).int
-         k = getA(A, i, j).int
+            a = A[i][j + 1].int
+         k = A[i][j].int
          p = 1
-         while p < getA(A, k, 0).int:
-            if a == getA(A, k, p).int and i == getA(A, k, p + 1).int:
+         while p < A[k][0].int:
+            if a == A[k][p].int and i == A[k][p + 1].int:
                break
             inc(p)
-         if p == getA(A, k, 0).int and
-            (a != getA(A, k, p).int or i != getA(A, k, 1).int):
+         if p == A[k][0].int and
+            (a != A[k][p].int or i != A[k][1].int):
             readErr(7, nameText)
 
    result = false
 
-proc ReadConf*(A: var tp_confmat, F: FILE, C: ptr clong): bool =
-   ReadConf(cast[ptr clong](addr A), F, C)
+proc ReadConf*(A: ptr clong, F: FILE, C: ptr clong): bool =
+   ReadConf(cast[ptr tp_confmat](A)[], F, C)

@@ -242,7 +242,7 @@ proc GetConf*(conf: ptr tp_confmat; redquestions: tp_question_list): cint =
    discard printf("Reading unavoidable set from file `%s\'.\n", UNAVSET)
    discard fflush(stdout)
    noconf = 0
-   while not ReadConf(cast[ptr clong](currentConf), F, nil):
+   while not ReadConf(currentConf[], F, nil):
       if noconf >= CONFS:
          discard fflush(stdout)
          discard fprintf(stderr, "More than %d configurations\n", CONFS)
