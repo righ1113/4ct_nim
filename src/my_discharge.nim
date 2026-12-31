@@ -60,6 +60,7 @@ proc main() =
    for i in 1..(5 * deg): (axles.low[i], axles.upp[i]) = (5.cint, INFTY.cint)
    checkHubcap(axles, nil, 0)
    reduce(nil, 0, 0)
+   defer: (axles.cFree; sym.cFree; reduceFree())
 
    # for(line, (case(SRHC) |> delSym())) read presentation file
    for line in lines(TACNAME[deg]):
@@ -89,9 +90,6 @@ proc main() =
       # delSym() delete symetries
       while nosym >= 1 and (sym + (nosym - 1)).nolines - 1 >= lev: nosym -= 1
       lev -= 1
-
-   # cFree()
-   axles.cFree; sym.cFree; reduceFree()
 
    "end.".echo
 
@@ -170,6 +168,7 @@ proc checkBound(A: ptr tp_axle, s: var array[2 * MAXOUTLETS + 1, SNum], T: array
    # 5. このアルゴリズムは「状態空間の深さ優先探索(DFS, バックトラック)」です。
    # (cMalloc() |> while(outletBase() |> checkBound(rec) |> cFree() |> return 5))
    AA = cast[ptr tp_axle](cMalloc((MAXLEV + 1) * tp_axle.sizeof))
+   defer: AA.cFree
    while s[pos] != edge:
       j = pos mod nouts; z = if pos < nouts: x else: y
       if s[pos] != zero or T[j].value < 0: (pos += 1; continue)
@@ -185,7 +184,7 @@ proc checkBound(A: ptr tp_axle, s: var array[2 * MAXOUTLETS + 1, SNum], T: array
          checkBound(AA, s₂, T, nouts, x, y, maxch, p₂, depth + 1, lineno)
 
       s[pos] = minus; allowedch -= T[j].value
-      if forcedch + allowedch <= maxch: (AA.cFree; return 5)
+      if forcedch + allowedch <= maxch: return 5
 
       pos += 1
 
