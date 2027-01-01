@@ -28,8 +28,18 @@ type
       zero, plus, minus, edge
 
 
-template  chEq(ch: cstring) = (while ch[0] == ' ': ch = cast[cstring](cast[uint](ch) + 1))
-template chNeq(ch: cstring) = (while ch[0] != ' ': ch = cast[cstring](cast[uint](ch) + 1))
+proc skipSpaces(text: string, index: var int) =
+   while index < text.len and text[index] in {' ', '\t'}:
+      inc index
+
+proc commandText(text: string): string =
+   var index = 0
+   skipSpaces(text, index)
+   while index < text.len and text[index] notin {' ', '\t'}:
+      inc index
+   skipSpaces(text, index)
+   if index < text.len:
+      result = text[index..^1]
 
 # ************************************************************************
 #  main() = getDeg() |> init() |> for(line, (case(SRHC) |> delSym()))
@@ -41,7 +51,6 @@ proc main() =
       axles:              array[MAXLEV + 1, tp_axle]
       sym:                array[MAXSYM + 1, tp_outlet]
       cond:               array[MAXLEV + 1, tp_cond]
-      ch:                 cstring
 
    "start.".echo
 
@@ -55,9 +64,9 @@ proc main() =
    # init()
    (axles[0].low[0], axles[0].upp[0]) = (deg, deg)
    for i in 1..(5 * deg): (axles[0].low[i], axles[0].upp[i]) = (5.cint, INFTY.cint)
-   checkHubcap(axles[0], nil, 0)
+   checkHubcap(axles[0], "", 0)
    reduceInit()
-   defer: reduceFree()
+   defer: reduceFree() # malloc() を解放しているのではなく、いくつかの変数値を 0クリア しているだけ
 
    # for(line, (case(SRHC) |> delSym())) read presentation file
    for line in lines(TACNAME[deg]):
@@ -68,15 +77,16 @@ proc main() =
       lineno += 1
 
       # case(SRHC)
-      ch = line.cstring
-      ch.chEq; ch.chNeq; ch.chEq
+      let ch = commandText(line)
+      if ch.len == 0:
+         error("Invalid instruction", lineno)
       case ch[0]
       of 'S':
          checkSymmetry(ch, axles[A], sym, nosym, lineno)
       of 'R':
          if not reduce(axles[A], lineno, PRINTREDUCE): error("Reducibility failed", lineno)
       of 'H':
-         checkHubcap(axles[A], line.cstring, lineno)
+         checkHubcap(axles[A], line, lineno)
       of 'C':
          checkCondition(cond, ch, axles, sym, nosym, lev, lineno)
          lev += 1
@@ -98,30 +108,38 @@ proc main() =
 # verified for accuracy.
 # If str!=NULL it verifies hubcap line as described in [D]
 # ************************************************************************
-proc checkHubcap(A: var tp_axle, str: cstring, lineno: cint) =
+proc checkHubcap(A: var tp_axle, str: string, lineno: cint) =
    var
       i:                 int     = 1
-      ch:                cstring = str
+      ch:                string = str
       x, y, v:           array[MAXVAL + 2, cint]
       outlet {.global.}: array[MAXOUTLETS, tp_outlet]
       nouts  {.global.}: cint
       pos:               cint = 0
 
    # if(str==nil) これ以降 outlet と nouts は変更しない
-   if str == nil: (nouts = readOutlets(A, outlet); return)
+   if str.len == 0: (nouts = readOutlets(A, outlet); return)
 
    # getXYV()
-   ch.chEq; ch.chNeq; ch.chEq; ch.chNeq; ch.chEq
-   while ch[0] != '\x00' and ch[0] != '\n':
+   var index = 0
+   skipSpaces(ch, index)
+   while index < ch.len and ch[index] notin {' ', '\t'}:
+      inc index
+   skipSpaces(ch, index)
+   while index < ch.len and ch[index] notin {' ', '\t'}:
+      inc index
+   skipSpaces(ch, index)
+   while index < ch.len:
       if i > MAXVAL: error("Too many hubcap elements", lineno)
       var xValue, yValue, vValue: int
-      if not scanf($ch, "($i,$i,$i)", xValue, yValue, vValue):
+      if not scanf(ch[index..^1], "($i,$i,$i)", xValue, yValue, vValue):
          error("Syntax error", lineno)
       x[i] = xValue.cint
       y[i] = yValue.cint
       v[i] = vValue.cint
-      while ch[0] != ' ' and ch[0] != '\x00' and ch[0] != '\n': ch = cast[cstring](cast[uint](ch) + 1)
-      ch.chEq
+      while index < ch.len and ch[index] notin {' ', '\t'}:
+         inc index
+      skipSpaces(ch, index)
       i += 1
    x[0] = cint(i - 1)
 
@@ -193,7 +211,7 @@ proc checkBound(A: var tp_axle, s: var array[2 * MAXOUTLETS + 1, SNum], T: array
 # ***********************************************************************
 #  checkCondition() = set(A, (A+1)) |> set(T) |> set(cond)
 # ***********************************************************************
-proc checkCondition(cond: var array[MAXLEV + 1, tp_cond], S: cstring, axles: var openArray[tp_axle], sym: var openArray[tp_outlet], nosym: var cint, lev: cint, lineno: cint) =
+proc checkCondition(cond: var array[MAXLEV + 1, tp_cond], S: string, axles: var openArray[tp_axle], sym: var openArray[tp_outlet], nosym: var cint, lev: cint, lineno: cint) =
    let deg: cint = axles[lev].low[0]
    var
       n, m, i, j: cint
@@ -238,7 +256,7 @@ proc checkCondition(cond: var array[MAXLEV + 1, tp_cond], S: cstring, axles: var
 # ***********************************************************************
 #  checkSymmetry() = if(error())*2 |> (for(i) |> if(error())) |> if(error())*2
 # ***********************************************************************
-proc checkSymmetry(S: cstring, A: var tp_axle, sym: openArray[tp_outlet], nosym: cint, lineno: cint) =
+proc checkSymmetry(S: string, A: var tp_axle, sym: openArray[tp_outlet], nosym: cint, lineno: cint) =
    var
       k, epsilon, level, line: cint
       ii:                      cint          = nosym
