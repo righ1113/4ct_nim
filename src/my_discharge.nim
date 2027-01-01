@@ -1,5 +1,5 @@
 {.experimental: "codeReordering".}
-import std/[cmdline, strutils], readutil, readreduce, readoutlets
+import std/[cmdline, strutils, strscans], readutil, readreduce, readoutlets
 
 # constants
 const
@@ -117,8 +117,12 @@ proc checkHubcap(A: ptr tp_axle, str: cstring, lineno: cint) =
    ch.chEq; ch.chNeq; ch.chEq; ch.chNeq; ch.chEq
    while ch[0] != '\x00' and ch[0] != '\n':
       if i > MAXVAL: error("Too many hubcap elements", lineno)
-      if cSscanf(ch, "(%d,%d,%d)", (x[0].addr + i), (y[0].addr + i), (v[0].addr + i)) != 3:
+      var xValue, yValue, vValue: int
+      if not scanf($ch, "($i,$i,$i)", xValue, yValue, vValue):
          error("Syntax error", lineno)
+      x[i] = xValue.cint
+      y[i] = yValue.cint
+      v[i] = vValue.cint
       while ch[0] != ' ' and ch[0] != '\x00' and ch[0] != '\n': ch = cast[cstring](cast[uint](ch) + 1)
       ch.chEq
       i += 1
@@ -202,7 +206,10 @@ proc checkCondition(cond: var array[MAXLEV + 1, tp_cond], S: cstring, A: ptr tp_
       T:          ptr tp_outlet
 
    # set(A, (A+1))
-   if cSscanf(S, "%*s%d%d", addr(n), addr(m)) != 2:                 error("Syntax error", lineno)
+   var nValue, mValue: int
+   if not scanf($S, "C$s$i$s$i$s$." , nValue, mValue):             error("Syntax error", lineno)
+   n = nValue.cint
+   m = mValue.cint
    if n < 1 or n > 5 * deg:                                         error("Invalid vertex in condition", lineno)
    if m < -8 or m > 9 or (m > -5 and m < 6):                        error("Invalid condition", lineno)
    j = (n - 1) div deg
@@ -243,7 +250,13 @@ proc checkSymmetry(S: cstring, A: ptr tp_axle, sym: ptr tp_outlet, nosym: cint, 
       T:                       ptr tp_outlet = sym
 
    # if(error())*2
-   if cSscanf(S, "%*s%d%d%d%d", addr(k), addr(epsilon), addr(level), addr(line)) != 4: error("Syntax error", lineno)
+   var kValue, epsilonValue, levelValue, lineValue: int
+   if not scanf($S, "S$s$i$s$i$s$i$s$i$s$.", kValue, epsilonValue, levelValue, lineValue):
+      error("Syntax error", lineno)
+   k = kValue.cint
+   epsilon = epsilonValue.cint
+   level = levelValue.cint
+   line = lineValue.cint
    if k < 0 or k > A.low[0] or epsilon < 0 or epsilon > 1:                             error("Illegal symmetry", lineno)
 
    # (for(i) |> if(error()))

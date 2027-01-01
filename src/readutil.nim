@@ -18,7 +18,6 @@ proc      `+`*[T](p: ptr T, offset: int): ptr T = cast[ptr T](cast[uint](p) + ui
 template `+=`*[T](p: ptr T, offset: int) = (p = p + offset)
 proc cMalloc*(size: uint): pointer               {.importc: "malloc", header: "<stdlib.h>".}
 proc cFree*(p: pointer)                          {.importc: "free",   header: "<stdlib.h>".}
-proc cSscanf*(s: cstring, format: cstring): cint {.importc: "sscanf", header: "<stdio.h>", varargs.}
 # proc cPrintf(            format: cstring): cint {.importc: "printf", header: "<stdio.h>", varargs.}
 
 
