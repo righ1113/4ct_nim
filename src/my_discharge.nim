@@ -3,7 +3,6 @@ import std/[cmdline, strutils, strscans], readutil, readreduce, readoutlets
 
 # constants
 const
-   # MAXSTR = 256
    MAXSYM = 50
    MAXLEV = 12
    TACNAME: array[12, string] = [
@@ -31,14 +30,13 @@ type
 proc skipSpaces(text: string, index: var int) =
    while index < text.len and text[index] in {' ', '\t'}:
       inc index
-proc commandText(text: string): string =
-   var index = 0
-   skipSpaces(text, index)
+proc skipSpacesN(text: string, index: var int) =
    while index < text.len and text[index] notin {' ', '\t'}:
       inc index
-   skipSpaces(text, index)
-   if index < text.len:
-      result = text[index..^1]
+proc commandText(text: string): string =
+   var index = 0
+   skipSpaces(text, index); skipSpacesN(text, index); skipSpaces(text, index)
+   if index < text.len: result = text[index..^1]
 
 # ************************************************************************
 #  main() = getDeg() |> init() |> for(line, (case(SRHC) |> delSym()))
@@ -121,13 +119,7 @@ proc checkHubcap(A: var tp_axle, str: string, lineno: cint) =
 
    # getXYV()
    var index = 0
-   skipSpaces(ch, index)
-   while index < ch.len and ch[index] notin {' ', '\t'}:
-      inc index
-   skipSpaces(ch, index)
-   while index < ch.len and ch[index] notin {' ', '\t'}:
-      inc index
-   skipSpaces(ch, index)
+   skipSpaces(ch, index); skipSpacesN(ch, index); skipSpaces(ch, index); skipSpacesN(ch, index); skipSpaces(ch, index)
    while index < ch.len:
       if i > MAXVAL: error("Too many hubcap elements", lineno)
       var xValue, yValue, vValue: int
@@ -136,9 +128,7 @@ proc checkHubcap(A: var tp_axle, str: string, lineno: cint) =
       x[i] = xValue.cint
       y[i] = yValue.cint
       v[i] = vValue.cint
-      while index < ch.len and ch[index] notin {' ', '\t'}:
-         inc index
-      skipSpaces(ch, index)
+      skipSpacesN(ch, index); skipSpaces(ch, index)
       i += 1
    x[0] = cint(i - 1)
 
@@ -214,8 +204,8 @@ proc checkCondition(cond: var array[MAXLEV + 1, tp_cond], S: string, axles: var 
    sym: var openArray[tp_outlet], nosym: var cint, lev: cint, lineno: cint) =
    let deg: cint = axles[lev].low[0]
    var
-      n, m, i, j: cint
-      good:       bool = true
+      n, m, i, j:  cint
+      good:        bool = true
       outletIndex: cint
 
    # set(A, (A+1))
@@ -259,7 +249,7 @@ proc checkCondition(cond: var array[MAXLEV + 1, tp_cond], S: string, axles: var 
 proc checkSymmetry(S: string, A: var tp_axle, sym: openArray[tp_outlet], nosym: cint, lineno: cint) =
    var
       k, epsilon, level, line: cint
-      ii:                      cint          = nosym
+      ii:                      cint = nosym
 
    # if(error())*2
    var kValue, epsilonValue, levelValue, lineValue: int
