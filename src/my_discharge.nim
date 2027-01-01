@@ -28,7 +28,7 @@ type
 
 
 template skipSpaces(text: string, index: int) =
-   while index < text.len and text[index] in {' ', '\t'}:    index += 1
+   while index < text.len and text[index]    in {' ', '\t'}: index += 1
 template skipSpacesN(text: string, index: int) =
    while index < text.len and text[index] notin {' ', '\t'}: index += 1
 proc commandText(text: string): string =
@@ -67,27 +67,25 @@ proc main() =
    for line in lines(TACNAME[deg]):
       echo((lineno + 1), ": ", line)
       if line == "Q.E.D." and lev == -1: break
-      if lev >= MAXLEV: quit("", lineno)
-      let A = lev
+      if lev >= MAXLEV: error("lev max.", lineno)
       lineno += 1
 
       # case(SRHC)
       let ch = commandText(line)
-      if ch.len == 0:
-         error("Invalid instruction", lineno)
+      if ch.len == 0: error("Invalid instruction", lineno)
       case ch[0]
       of 'S':
-         checkSymmetry(ch, axles[A], sym, nosym, lineno)
+         checkSymmetry(ch, axles[lev], sym, nosym, lineno)
       of 'R':
-         if not reduce(axles[A], lineno, PRINTREDUCE): error("Reducibility failed", lineno)
+         if not reduce(axles[lev], lineno, PRINTREDUCE): error("Reducibility failed", lineno)
       of 'H':
-         checkHubcap(axles[A], line, lineno)
+         checkHubcap(axles[lev], line, lineno)
       of 'C':
          checkCondition(cond, ch, axles, sym, nosym, lev, lineno)
          lev += 1
          continue
       of '5', '7', '8', '9', '1': continue
-      else:                       error("Invalid instruction", lineno)
+      else: error("Invalid instruction", lineno)
 
       # delSym() delete symetries
       while nosym >= 1 and sym[nosym - 1].nolines - 1 >= lev: nosym -= 1
@@ -158,7 +156,7 @@ proc checkBound(A: var tp_axle, s: var array[2 * MAXOUTLETS + 1, SNum], T: array
       of zero:
          if          outletForced(A, T[j], z): (s[i] = plus; forcedch += T[j].value)
          elif not outletPermitted(A, T[j], z): s[i]  = minus
-         elif T[j].value > 0:                       allowedch += T[j].value
+         elif T[j].value > 0:                  allowedch += T[j].value
       of plus: forcedch += T[j].value
       of edge: break
       i += 1
