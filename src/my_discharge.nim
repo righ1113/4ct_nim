@@ -26,7 +26,8 @@ type
    SNum      = enum
       zero, plus, minus, edge
 
-
+# ************************************************************************
+# ************************************************************************
 template skipSpaces(text: string, index: int) =
    while index < text.len and text[index]    in {' ', '\t'}: index += 1
 template skipSpacesN(text: string, index: int) =
