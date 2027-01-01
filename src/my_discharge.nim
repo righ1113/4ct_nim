@@ -71,7 +71,7 @@ proc main() =
 
       # case(SRHC)
       let ch = commandText(line)
-      if ch.len == 0: error("Invalid instruction", lineno)
+      if ch.len == 0: error("Invalid instruction 1", lineno)
       case ch[0]
       of 'S':
          checkSymmetry(ch, axles[lev], sym, nosym, lineno)
@@ -84,7 +84,7 @@ proc main() =
          lev += 1
          continue
       of '5', '7', '8', '9', '1': continue
-      else: error("Invalid instruction", lineno)
+      else: error("Invalid instruction 2", lineno)
 
       # delSym() delete symetries
       while nosym >= 1 and sym[nosym - 1].nolines - 1 >= lev: nosym -= 1
@@ -116,10 +116,9 @@ proc checkHubcap(A: var tp_axle, str: string, lineno: cint) =
    var index = 0
    skipSpaces(ch, index); skipSpacesN(ch, index); skipSpaces(ch, index); skipSpacesN(ch, index); skipSpaces(ch, index)
    while index < ch.len:
-      if i > MAXVAL: error("Too many hubcap elements", lineno)
+      if i > MAXVAL:                                                     error("Too many hubcap elements", lineno)
       var xValue, yValue, vValue: int
-      if not scanf(ch[index..^1], "($i,$i,$i)", xValue, yValue, vValue):
-         error("Syntax error", lineno)
+      if not scanf(ch[index..^1], "($i,$i,$i)", xValue, yValue, vValue): error("Syntax error", lineno)
       x[i] = xValue.cint
       y[i] = yValue.cint
       v[i] = vValue.cint
