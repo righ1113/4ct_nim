@@ -31,7 +31,6 @@ type
 proc skipSpaces(text: string, index: var int) =
    while index < text.len and text[index] in {' ', '\t'}:
       inc index
-
 proc commandText(text: string): string =
    var index = 0
    skipSpaces(text, index)
@@ -152,7 +151,7 @@ proc checkHubcap(A: var tp_axle, str: string, lineno: cint) =
 
 # ***********************************************************************
 #  checkBound() = getForceAllow() |> return 3 |> reduce(return 4)
-#     |> (while(outletBase() |> checkBound(rec) |> return 5)) |> error()
+#     |> while(outletBase() |> checkBound(rec) |> return 5) |> error()
 # ***********************************************************************
 proc checkBound(A: var tp_axle, s: var array[2 * MAXOUTLETS + 1, SNum], T: array[MAXOUTLETS, tp_outlet],
    nouts: cint, x: cint, y: cint, maxch: cint, pos: var cint, depth: cint, lineno: cint): int{.gcsafe, raises: [], discardable.} =
@@ -185,7 +184,7 @@ proc checkBound(A: var tp_axle, s: var array[2 * MAXOUTLETS + 1, SNum], T: array
       else:                              error("Incorrect hubcap upper bound", lineno)
 
    # 5. このアルゴリズムは「状態空間の深さ優先探索(DFS, バックトラック)」です。
-   # (while(outletBase() |> checkBound(rec) |> return 5))
+   # while(outletBase() |> checkBound(rec) |> return 5)
    while s[pos] != edge:
       j = pos mod nouts; z = if pos < nouts: x else: y
       if s[pos] != zero or T[j].value < 0: (pos += 1; continue)
@@ -211,7 +210,8 @@ proc checkBound(A: var tp_axle, s: var array[2 * MAXOUTLETS + 1, SNum], T: array
 # ***********************************************************************
 #  checkCondition() = set(A, (A+1)) |> set(T) |> set(cond)
 # ***********************************************************************
-proc checkCondition(cond: var array[MAXLEV + 1, tp_cond], S: string, axles: var openArray[tp_axle], sym: var openArray[tp_outlet], nosym: var cint, lev: cint, lineno: cint) =
+proc checkCondition(cond: var array[MAXLEV + 1, tp_cond], S: string, axles: var openArray[tp_axle],
+   sym: var openArray[tp_outlet], nosym: var cint, lev: cint, lineno: cint) =
    let deg: cint = axles[lev].low[0]
    var
       n, m, i, j: cint
@@ -220,7 +220,7 @@ proc checkCondition(cond: var array[MAXLEV + 1, tp_cond], S: string, axles: var 
 
    # set(A, (A+1))
    var nValue, mValue: int
-   if not scanf($S, "C$s$i$s$i$s$." , nValue, mValue):             error("Syntax error", lineno)
+   if not scanf($S, "C$s$i$s$i$s$." , nValue, mValue):              error("Syntax error", lineno)
    n = nValue.cint
    m = mValue.cint
    if n < 1 or n > 5 * deg:                                         error("Invalid vertex in condition", lineno)
@@ -263,25 +263,24 @@ proc checkSymmetry(S: string, A: var tp_axle, sym: openArray[tp_outlet], nosym: 
 
    # if(error())*2
    var kValue, epsilonValue, levelValue, lineValue: int
-   if not scanf($S, "S$s$i$s$i$s$i$s$i$s$.", kValue, epsilonValue, levelValue, lineValue):
-      error("Syntax error", lineno)
-   k = kValue.cint
+   if not scanf($S, "S$s$i$s$i$s$i$s$i$s$.", kValue, epsilonValue, levelValue, lineValue): error("Syntax error", lineno)
+   k       = kValue      .cint
    epsilon = epsilonValue.cint
-   level = levelValue.cint
-   line = lineValue.cint
-   if k < 0 or k > A.low[0] or epsilon < 0 or epsilon > 1:                             error("Illegal symmetry", lineno)
+   level   = levelValue  .cint
+   line    = lineValue   .cint
+   if k < 0 or k > A.low[0] or epsilon < 0 or epsilon > 1:                                 error("Illegal symmetry", lineno)
 
    # (for(i) |> if(error()))
    for i in 0..<nosym:
       if sym[i].number == line: (ii = i; break)
-   if ii >= nosym:                                                                     error("No symmetry as requested", lineno)
+   if ii >= nosym:                                                                         error("No symmetry as requested", lineno)
 
    # if(error())*2
-   if sym[ii].nolines != level + 1:                                                      error("Level mismatch", lineno)
+   if sym[ii].nolines != level + 1:                                                        error("Level mismatch", lineno)
    if epsilon == 0:
-      if not outletForced(A, sym[ii], k + 1):                                           error("Invalid symmetry", lineno)
+      if not outletForced(A, sym[ii], k + 1):                                              error("Invalid symmetry", lineno)
    else:
-      if not reflForced(A, sym[ii], k + 1):                                             error("Invalid reflected symmetry", lineno)
+      if not reflForced(A, sym[ii], k + 1):                                                error("Invalid reflected symmetry", lineno)
 
 # *******************************************************************
 #             outletForced
@@ -330,5 +329,7 @@ func outletBase(A: var tp_axle, T: tp_outlet, x: cint, num: OutletNum): bool =
          if T.upp[i] < A.upp[p]: A.upp[p] = T.upp[i]
          if A.low[p] > A.upp[p]:                        return false
 
+# **********************************************************************
+# **********************************************************************
 when isMainModule:
    main()
