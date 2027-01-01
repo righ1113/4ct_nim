@@ -27,12 +27,10 @@ type
       zero, plus, minus, edge
 
 
-proc skipSpaces(text: string, index: var int) =
-   while index < text.len and text[index] in {' ', '\t'}:
-      inc index
-proc skipSpacesN(text: string, index: var int) =
-   while index < text.len and text[index] notin {' ', '\t'}:
-      inc index
+template skipSpaces(text: string, index: int) =
+   while index < text.len and text[index] in {' ', '\t'}:    index += 1
+template skipSpacesN(text: string, index: int) =
+   while index < text.len and text[index] notin {' ', '\t'}: index += 1
 proc commandText(text: string): string =
    var index = 0
    skipSpaces(text, index); skipSpacesN(text, index); skipSpaces(text, index)
