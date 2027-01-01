@@ -32,14 +32,14 @@ template  chEq(ch: cstring) = (while ch[0] == ' ': ch = cast[cstring](cast[uint]
 template chNeq(ch: cstring) = (while ch[0] != ' ': ch = cast[cstring](cast[uint](ch) + 1))
 
 # ************************************************************************
-#  main() = getDeg() |> init(cMalloc()) |> for(line, (case(SRHC) |> delSym())) |> cFree()
+#  main() = getDeg() |> init() |> for(line, (case(SRHC) |> delSym()))
 # Intializes, then reads input lines one by one and takes appropriate action
 # *************************************************************************
 proc main() =
    var
       lev, nosym, lineno: cint
-      axles, A:           ptr tp_axle
-      sym:                ptr tp_outlet
+      axles:              array[MAXLEV + 1, tp_axle]
+      sym:                array[MAXSYM + 1, tp_outlet]
       cond:               array[MAXLEV + 1, tp_cond]
       ch:                 cstring
 
@@ -52,22 +52,19 @@ proc main() =
    of 5, 7, 8, 9, 10, 11: discard
    else:                  error("deg error.", -2)
 
-   # init(cMalloc())
-   axles = cast[ptr tp_axle]  (cMalloc((MAXLEV + 1) * tp_axle  .sizeof))
-   sym   = cast[ptr tp_outlet](cMalloc((MAXSYM + 1) * tp_outlet.sizeof))
-   if axles == nil or sym == nil: error("By far not enough memory", -3)
-   (axles.low[0], axles.upp[0]) = (deg, deg)
-   for i in 1..(5 * deg): (axles.low[i], axles.upp[i]) = (5.cint, INFTY.cint)
-   checkHubcap(axles, nil, 0)
-   reduce(nil, 0, 0)
-   defer: (axles.cFree; sym.cFree; reduceFree())
+   # init()
+   (axles[0].low[0], axles[0].upp[0]) = (deg, deg)
+   for i in 1..(5 * deg): (axles[0].low[i], axles[0].upp[i]) = (5.cint, INFTY.cint)
+   checkHubcap(axles[0], nil, 0)
+   reduceInit()
+   defer: reduceFree()
 
    # for(line, (case(SRHC) |> delSym())) read presentation file
    for line in lines(TACNAME[deg]):
       echo((lineno + 1), ": ", line)
       if line == "Q.E.D." and lev == -1: break
       if lev >= MAXLEV: quit("", lineno)
-      A = axles + lev
+      let A = lev
       lineno += 1
 
       # case(SRHC)
@@ -75,20 +72,20 @@ proc main() =
       ch.chEq; ch.chNeq; ch.chEq
       case ch[0]
       of 'S':
-         checkSymmetry(ch, A, sym, nosym, lineno)
+         checkSymmetry(ch, axles[A], sym, nosym, lineno)
       of 'R':
-         if not reduce(A, lineno, PRINTREDUCE): error("Reducibility failed", lineno)
+         if not reduce(axles[A], lineno, PRINTREDUCE): error("Reducibility failed", lineno)
       of 'H':
-         checkHubcap(A, line.cstring, lineno)
+         checkHubcap(axles[A], line.cstring, lineno)
       of 'C':
-         checkCondition(cond, ch, A, sym, nosym, lev, lineno)
+         checkCondition(cond, ch, axles, sym, nosym, lev, lineno)
          lev += 1
          continue
       of '5', '7', '8', '9', '1': continue
       else:                       error("Invalid instruction", lineno)
 
       # delSym() delete symetries
-      while nosym >= 1 and (sym + (nosym - 1)).nolines - 1 >= lev: nosym -= 1
+      while nosym >= 1 and sym[nosym - 1].nolines - 1 >= lev: nosym -= 1
       lev -= 1
 
    "end.".echo
@@ -101,7 +98,7 @@ proc main() =
 # verified for accuracy.
 # If str!=NULL it verifies hubcap line as described in [D]
 # ************************************************************************
-proc checkHubcap(A: ptr tp_axle, str: cstring, lineno: cint) =
+proc checkHubcap(A: var tp_axle, str: cstring, lineno: cint) =
    var
       i:                 int     = 1
       ch:                cstring = str
@@ -111,7 +108,7 @@ proc checkHubcap(A: ptr tp_axle, str: cstring, lineno: cint) =
       pos:               cint = 0
 
    # if(str==nil) これ以降 outlet と nouts は変更しない
-   if str == nil: (nouts = readOutlets(A, outlet[0].addr); return)
+   if str == nil: (nouts = readOutlets(A, outlet); return)
 
    # getXYV()
    ch.chEq; ch.chNeq; ch.chEq; ch.chNeq; ch.chEq
@@ -137,13 +134,13 @@ proc checkHubcap(A: ptr tp_axle, str: cstring, lineno: cint) =
 
 # ***********************************************************************
 #  checkBound() = getForceAllow() |> return 3 |> reduce(return 4)
-#     |> (cMalloc() |> while(outletBase() |> checkBound(rec) |> cFree() |> return 5)) |> error()
+#     |> (while(outletBase() |> checkBound(rec) |> return 5)) |> error()
 # ***********************************************************************
-proc checkBound(A: ptr tp_axle, s: var array[2 * MAXOUTLETS + 1, SNum], T: array[MAXOUTLETS, tp_outlet],
+proc checkBound(A: var tp_axle, s: var array[2 * MAXOUTLETS + 1, SNum], T: array[MAXOUTLETS, tp_outlet],
    nouts: cint, x: cint, y: cint, maxch: cint, pos: var cint, depth: cint, lineno: cint): int{.gcsafe, raises: [], discardable.} =
    var
       i, j, z, forcedch, allowedch: cint
-      AA:                           ptr tp_axle
+      AA:                           tp_axle
       recursive:                    bool = true
 
    # 1. getForceAllow() compute forced and permitted rules, allowedch, forcedch, update s
@@ -152,10 +149,10 @@ proc checkBound(A: ptr tp_axle, s: var array[2 * MAXOUTLETS + 1, SNum], T: array
       j = i mod nouts; z = if i < nouts: x else: y
       case s[i]
       of minus:
-         if          outletForced(A, T[j].addr, z): recursive = false # 5. で使う
+         if          outletForced(A, T[j], z): recursive = false # 5. で使う
       of zero:
-         if          outletForced(A, T[j].addr, z): (s[i] = plus; forcedch += T[j].value)
-         elif not outletPermitted(A, T[j].addr, z): s[i]  = minus
+         if          outletForced(A, T[j], z): (s[i] = plus; forcedch += T[j].value)
+         elif not outletPermitted(A, T[j], z): s[i]  = minus
          elif T[j].value > 0:                       allowedch += T[j].value
       of plus: forcedch += T[j].value
       of edge: break
@@ -170,15 +167,13 @@ proc checkBound(A: ptr tp_axle, s: var array[2 * MAXOUTLETS + 1, SNum], T: array
       else:                              error("Incorrect hubcap upper bound", lineno)
 
    # 5. このアルゴリズムは「状態空間の深さ優先探索(DFS, バックトラック)」です。
-   # (cMalloc() |> while(outletBase() |> checkBound(rec) |> cFree() |> return 5))
-   AA = cast[ptr tp_axle](cMalloc((MAXLEV + 1) * tp_axle.sizeof))
-   defer: AA.cFree
+   # (while(outletBase() |> checkBound(rec) |> return 5))
    while s[pos] != edge:
       j = pos mod nouts; z = if pos < nouts: x else: y
       if s[pos] != zero or T[j].value < 0: (pos += 1; continue)
 
       copyAxle(AA, A)
-      if not outletBase(AA, T[j].addr, z, bound): error("Unexpected error 321", lineno)
+      if not outletBase(AA, T[j], z, bound): error("Unexpected error 321", lineno)
 
       if recursive:
          var
@@ -198,12 +193,12 @@ proc checkBound(A: ptr tp_axle, s: var array[2 * MAXOUTLETS + 1, SNum], T: array
 # ***********************************************************************
 #  checkCondition() = set(A, (A+1)) |> set(T) |> set(cond)
 # ***********************************************************************
-proc checkCondition(cond: var array[MAXLEV + 1, tp_cond], S: cstring, A: ptr tp_axle, sym: ptr tp_outlet, nosym: var cint, lev: cint, lineno: cint) =
-   let deg: cint = A.low[0]
+proc checkCondition(cond: var array[MAXLEV + 1, tp_cond], S: cstring, axles: var openArray[tp_axle], sym: var openArray[tp_outlet], nosym: var cint, lev: cint, lineno: cint) =
+   let deg: cint = axles[lev].low[0]
    var
       n, m, i, j: cint
       good:       bool = true
-      T:          ptr tp_outlet
+      outletIndex: cint
 
    # set(A, (A+1))
    var nValue, mValue: int
@@ -214,14 +209,14 @@ proc checkCondition(cond: var array[MAXLEV + 1, tp_cond], S: cstring, A: ptr tp_
    if m < -8 or m > 9 or (m > -5 and m < 6):                        error("Invalid condition", lineno)
    j = (n - 1) div deg
    i = (n - 1) mod deg + 1
-   if (n > 2 * deg) and (A.low[i] != A.upp[i] or A.low[i] < j + 4): error("Condition not compatible with A", lineno)
-   copyAxle(A + 1, A)
+   if (n > 2 * deg) and (axles[lev].low[i] != axles[lev].upp[i] or axles[lev].low[i] < j + 4): error("Condition not compatible with A", lineno)
+   copyAxle(axles[lev + 1], axles[lev])
    if m > 0: # new lower bound
-      if A.low[n] >= m or m > A.upp[n]:                             error("Invalid lower bound in condition", lineno)
-      (A.upp[n], (A + 1).low[n]) = (m - 1, m)
+      if axles[lev].low[n] >= m or m > axles[lev].upp[n]:           error("Invalid lower bound in condition", lineno)
+      (axles[lev].upp[n], axles[lev + 1].low[n]) = (m - 1, m)
    else:     # new upper bound
-      if A.low[n] > -m or -m >= A.upp[n]:                           error("Invalid upper bound in condition", lineno)
-      (A.low[n], (A + 1).upp[n]) = (1 - m, -m)
+      if axles[lev].low[n] > -m or -m >= axles[lev].upp[n]:         error("Invalid upper bound in condition", lineno)
+      (axles[lev].low[n], axles[lev + 1].upp[n]) = (1 - m, -m)
 
    # set(T) remember symmetry unless contains a fan vertex
    for i in 0..lev:
@@ -229,13 +224,13 @@ proc checkCondition(cond: var array[MAXLEV + 1, tp_cond], S: cstring, A: ptr tp_
    if good:
       # remember symmetry
       if nosym >= MAXSYM:                                           error("Too many symmetries", lineno)
-      T = sym + nosym
+      outletIndex = nosym
       nosym += 1
-      (T.number, T.value, T.nolines) = (lineno, 1.cint, lev + 1)
+      (sym[outletIndex].number, sym[outletIndex].value, sym[outletIndex].nolines) = (lineno, 1.cint, lev + 1)
       for i in 0..lev:
-         T.pos[i] = cond[i].n
-         if cond[i].m > 0: (T.low[i], T.upp[i]) = (cond[i].m, INFTY.cint)
-         else:             (T.low[i], T.upp[i]) = (5.cint,    -cond[i].m)
+         sym[outletIndex].pos[i] = cond[i].n
+         if cond[i].m > 0: (sym[outletIndex].low[i], sym[outletIndex].upp[i]) = (cond[i].m, INFTY.cint)
+         else:             (sym[outletIndex].low[i], sym[outletIndex].upp[i]) = (5.cint,    -cond[i].m)
 
    # set(cond)
    (cond[lev].n, cond[lev].m, cond[lev + 1].n, cond[lev + 1].m) = (n, m, 0.cint, 0.cint)
@@ -243,11 +238,10 @@ proc checkCondition(cond: var array[MAXLEV + 1, tp_cond], S: cstring, A: ptr tp_
 # ***********************************************************************
 #  checkSymmetry() = if(error())*2 |> (for(i) |> if(error())) |> if(error())*2
 # ***********************************************************************
-proc checkSymmetry(S: cstring, A: ptr tp_axle, sym: ptr tp_outlet, nosym: cint, lineno: cint) =
+proc checkSymmetry(S: cstring, A: var tp_axle, sym: openArray[tp_outlet], nosym: cint, lineno: cint) =
    var
       k, epsilon, level, line: cint
       ii:                      cint          = nosym
-      T:                       ptr tp_outlet = sym
 
    # if(error())*2
    var kValue, epsilonValue, levelValue, lineValue: int
@@ -261,38 +255,37 @@ proc checkSymmetry(S: cstring, A: ptr tp_axle, sym: ptr tp_outlet, nosym: cint, 
 
    # (for(i) |> if(error()))
    for i in 0..<nosym:
-      if T.number == line: (ii = i; break)
-      T += 1
+      if sym[i].number == line: (ii = i; break)
    if ii >= nosym:                                                                     error("No symmetry as requested", lineno)
 
    # if(error())*2
-   if T.nolines != level + 1:                                                          error("Level mismatch", lineno)
+   if sym[ii].nolines != level + 1:                                                      error("Level mismatch", lineno)
    if epsilon == 0:
-      if not outletForced(A, T, k + 1):                                                error("Invalid symmetry", lineno)
+      if not outletForced(A, sym[ii], k + 1):                                           error("Invalid symmetry", lineno)
    else:
-      if not   reflForced(A, T, k + 1):                                                error("Invalid reflected symmetry", lineno)
+      if not reflForced(A, sym[ii], k + 1):                                             error("Invalid reflected symmetry", lineno)
 
 # *******************************************************************
 #             outletForced
 # If (T,x) is enforced by A, then returns the value of T, otherwise 0
 # *******************************************************************
-func outletForced(A: ptr tp_axle, T: ptr tp_outlet, x: cint): bool    = outletBase(A, T, x, forced)
+func outletForced(A: var tp_axle, T: tp_outlet, x: cint): bool    = outletBase(A, T, x, forced)
 # *******************************************************************
 #             outletPermitted
 # If (T,x) is permitted by A, then returns the value of T, otherwise 0  checkBound() から一回呼ばれるだけ
 # *******************************************************************
-func outletPermitted(A: ptr tp_axle, T: ptr tp_outlet, x: cint): bool = outletBase(A, T, x, permitted)
+func outletPermitted(A: var tp_axle, T: tp_outlet, x: cint): bool = outletBase(A, T, x, permitted)
 # **********************************************************************
 #             reflForced
 # Returns the value of T if M is fan-free and every cartwheel compatible
 # with A is compatible with tau^(x-1)sigma M, where M is the axle
 # corresponding to T                                                 checkSymmetry() から一回呼ばれるだけ
 # **********************************************************************
-func reflForced(A: ptr tp_axle, T: ptr tp_outlet, x: cint): bool      = outletBase(A, T, x, refl)
+func reflForced(A: var tp_axle, T: tp_outlet, x: cint): bool      = outletBase(A, T, x, refl)
 # **********************************************************************
 #  outletBase() = set(result) |> for(i, case(OutletNum))
 # **********************************************************************
-func outletBase(A: ptr tp_axle, T: ptr tp_outlet, x: cint, num: OutletNum): bool =
+func outletBase(A: var tp_axle, T: tp_outlet, x: cint, num: OutletNum): bool =
    let deg:  cint = A.low[0]
    var p, q: cint
 

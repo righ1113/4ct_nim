@@ -23,8 +23,8 @@ type
 ## whether r(T)=1 or r(T)=-1. The order of arguments X, Y determines sense
 ## (clockwise/counterclockwise).
 ## *******************************************************************
-proc doOutlet(A: ptr tp_axle; number: cint; X: array[17, cint]; Y: array[17, cint]; z: array[17, cint];
-                     b: array[17, cint]; T: ptr tp_outlet; lineno: cint): bool =
+proc doOutlet(A: tp_axle; number: cint; X: array[17, cint]; Y: array[17, cint]; z: array[17, cint];
+                     b: array[17, cint]; T: var tp_outlet; lineno: cint): bool =
    var
       i: cint
       j: cint
@@ -98,7 +98,7 @@ proc doOutlet(A: ptr tp_axle; number: cint; X: array[17, cint]; Y: array[17, cin
 ## of outlets constructed. The array outlet must be already allocated and
 ## of size >=MAXOUTLET.
 ## ***********************************************************************
-proc readOutlets*(A: ptr tp_axle; outlet: ptr tp_outlet): cint =
+proc readOutlets*(A: tp_axle; outlet: var openArray[tp_outlet]): cint =
    var
       ch: cstring
    var
@@ -112,13 +112,13 @@ proc readOutlets*(A: ptr tp_axle; outlet: ptr tp_outlet): cint =
       z: array[17, cint]
       b: array[17, cint]
    ##  input data
-   var T: ptr tp_outlet
+   var outletIndex: cint
    var U: array[17, cint] = [0, 0, 0, 1, 0, 3, 2, 1, 4, 3, 8, 3, 0, 0, 5, 6, 15]
    var V: array[17, cint] = [0, 0, 1, 0, 2, 0, 1, 3, 2, 5, 2, 9, 4, 12, 0, 1, 1]
    n = -1
 
    ##  size of M(T) or -1 if there is no T
-   T = outlet
+   outletIndex = 0
    norules = 0
    nouts = 0
    lineno = 1
@@ -156,12 +156,12 @@ proc readOutlets*(A: ptr tp_axle; outlet: ptr tp_outlet): cint =
             error("Illegal rule reference", lineno)
          if nouts >= MAXOUTLETS - 2:
             error("Too many outlets", lineno)
-         if doOutlet(A, number, V, U, z, b, T, lineno):
+         if doOutlet(A, number, V, U, z, b, outlet[outletIndex], lineno):
             inc(nouts)
-            T += 1
-         if doOutlet(A, -number, V, U, z, b, T, lineno):
+            inc(outletIndex)
+         if doOutlet(A, -number, V, U, z, b, outlet[outletIndex], lineno):
             inc(nouts)
-            T += 1
+            inc(outletIndex)
       else:
          if fields.len < 3:
             error("Unable to read source or sink", lineno)
@@ -200,12 +200,12 @@ proc readOutlets*(A: ptr tp_axle; outlet: ptr tp_outlet): cint =
          ##  completed reading rule
          if nouts >= MAXOUTLETS - 2:
             error("Too many outlets", lineno)
-         if doOutlet(A, number, U, V, z, b, T, lineno):
+         if doOutlet(A, number, U, V, z, b, outlet[outletIndex], lineno):
             inc(nouts)
-            T += 1
-         if doOutlet(A, -number, U, V, z, b, T, lineno):
+            inc(outletIndex)
+         if doOutlet(A, -number, U, V, z, b, outlet[outletIndex], lineno):
             inc(nouts)
-            T += 1
+            inc(outletIndex)
       inc(lineno)
 
    echo("Total of ", norules, " rules resulted in ", nouts, " outlets of degree ", A.low[0])

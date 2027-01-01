@@ -4,17 +4,9 @@ import
 proc printf(format: cstring): cint {.importc, cdecl, header: "<stdio.h>", varargs.}
 proc fprintf(stream: FILE; format: cstring): cint {.importc, cdecl, header: "<stdio.h>", varargs.}
 proc fflush(stream: FILE): cint {.importc, cdecl, header: "<stdio.h>".}
-proc fopen(path, mode: cstring): FILE {.importc, cdecl, header: "<stdio.h>".}
-proc fclose(stream: FILE): cint {.importc, cdecl, header: "<stdio.h>".}
 proc exit(status: cint) {.importc, cdecl, header: "<stdlib.h>", noreturn.}
 var stdout {.importc, header: "<stdio.h>".}: FILE
 var stderr {.importc, header: "<stdio.h>".}: FILE
-
-template ALLOC(dst, count, typ: untyped) =
-   dst = cast[typeof(dst)](cMalloc(uint(count * sizeof(typ))))
-   if dst == nil:
-      discard fprintf(stderr, "Out of memory\n")
-      exit(1)
 
 template INDUCHECK(aa, bb, cc: untyped) =
    if aa and bb and cc != 1:
@@ -33,8 +25,6 @@ type
       z:  cint
       xi: cint
    tp_question = array[VERTS, tp_query]
-   tp_question_list = ptr UncheckedArray[tp_question]
-   tp_axle_ptr_list = ptr UncheckedArray[ptr tp_axle]
    tp_edgelist = array[12, array[9, array[MAXELIST, cint]]]
 
 
@@ -220,44 +210,33 @@ proc Radius(L: tp_confmat) =
 ## a question for L and stores it in redquestions[i], and if conf!=NULL it
 ## stores L in conf[i].
 ## ********************************************************************
-proc GetConf(conf: ptr tp_confmat; redquestions: tp_question_list): cint =
+proc GetConf(conf: var openArray[tp_confmat]; redquestions: var openArray[tp_question]): cint =
    var
       noconf: cint
-      nonull: bool
-      currentConf: ptr tp_confmat
-   ## tp_confmat *A;
-   var F: FILE
-   noconf = 0
-   if conf == nil:
-      ALLOC(currentConf, 1, tp_confmat)
-      nonull = false
-   else:
-      currentConf = conf
-      nonull = true
-   F = fopen(UNAVSET, "r")
-   if F == nil:
+      currentConf: tp_confmat
+      dummyCoordinates: array[1, clong]
+   var F: File
+   try:
+      F = open(UNAVSET, fmRead)
+   except IOError:
       discard fflush(stdout)
       discard fprintf(stderr, "Unable to open file %s for reading\n", UNAVSET)
       exit(23)
    discard printf("Reading unavoidable set from file `%s\'.\n", UNAVSET)
    discard fflush(stdout)
    noconf = 0
-   while not ReadConf(currentConf[], F, nil):
+   while not ReadConf(currentConf, F, dummyCoordinates, false):
       if noconf >= CONFS:
          discard fflush(stdout)
          discard fprintf(stderr, "More than %d configurations\n", CONFS)
          exit(24)
-      GetQuestion(currentConf[], redquestions[noconf])
-      Radius(currentConf[])
-      if nonull:
-         currentConf = cast[ptr tp_confmat](
-            cast[uint](currentConf) + uint(sizeof(tp_confmat)))
+      conf[noconf] = currentConf
+      GetQuestion(currentConf, redquestions[noconf])
+      Radius(currentConf)
       inc(noconf)
-   if not nonull:
-      cFree(currentConf)
    discard printf("Total of %d configurations.\n", noconf)
    discard fflush(stdout)
-   discard fclose(F)
+   F.close()
    return noconf
 
 ## *******************************************************************
@@ -265,7 +244,7 @@ proc GetConf(conf: ptr tp_confmat; redquestions: tp_question_list): cint =
 ## Verifies that image is an isomorphism between L and a well-positioned
 ## induced subconfiguration K of the skeleton of A
 ## *******************************************************************
-proc CheckIso(L: tp_confmat; A: ptr tp_axle; image: tp_vertices; lineno: cint) =
+proc CheckIso(L: tp_confmat; A: var tp_axle; image: tp_vertices; lineno: cint) =
    var
       i: cint
       u: cint
@@ -515,7 +494,7 @@ proc addToList(edgelist: var tp_edgelist; u: cint; v: cint; degree: tp_vertices)
 ## adjacent vertices u,v of the skeleton of A with degrees a,b, respectively
 ## such that either a<=8 or u=0.
 ## *********************************************************************
-proc getEdgelist(A: ptr tp_axle; edgelist: var tp_edgelist) =
+proc getEdgelist(A: tp_axle; edgelist: var tp_edgelist) =
    var
       a: cint
       b: cint
@@ -580,32 +559,18 @@ proc getEdgelist(A: ptr tp_axle; edgelist: var tp_edgelist) =
 var
    naxles: cint
    noconf: cint
-   conf: ptr tp_confmat
-   Astack: tp_axle_ptr_list
-   B: ptr tp_axle
-   redquestions: tp_question_list
+   conf: array[CONFS, tp_confmat]
+   confLoaded: bool
+   Astack: array[MAXASTACK, tp_axle]
+   B: tp_axle
+   redquestions: array[CONFS, tp_question]
 
 ## *******************************************************************
 ## *******************************************************************
 proc reduceFree*() =
-   if Astack != nil:
-      for i in 0..<MAXASTACK:
-         if Astack[i] != nil:
-            cFree(Astack[i])
-            Astack[i] = nil
-      cFree(Astack)
-      Astack = nil
-   if B != nil:
-      cFree(B)
-      B = nil
-   if redquestions != nil:
-      cFree(redquestions)
-      redquestions = nil
-   if conf != nil:
-      cFree(conf)
-      conf = nil
    naxles = 0
    noconf = 0
+   confLoaded = false
 
 ## *******************************************************************
 ##         reduce
@@ -614,7 +579,12 @@ proc reduceFree*() =
 ## "redquestions" (i.e. questions corresponding to the unavoidable set)
 ## If A!=NULL it tests reducibility of A as described in [D]
 ## *******************************************************************
-proc reduce*(A: ptr tp_axle; lineno: cint; print: cint): bool{.discardable.} =
+proc reduceInit*() =
+   naxles = 0
+   noconf = GetConf(conf, redquestions)
+   confLoaded = true
+
+proc reduce*(A: var tp_axle; lineno: cint; print: cint): bool{.discardable.} =
    var
       h: cint
       i: cint
@@ -625,29 +595,6 @@ proc reduce*(A: ptr tp_axle; lineno: cint; print: cint): bool{.discardable.} =
    var edgelist: tp_edgelist
    var adjmat: tp_adjmat
    var image: tp_vertices
-
-   if A == nil:
-      ALLOC(Astack, MAXASTACK, ptr tp_axle)
-      i = 0
-      while i < MAXASTACK:
-         ALLOC(Astack[i], 1, tp_axle)
-         inc(i)
-      ALLOC(B, 1, tp_axle)
-      redquestions = cast[tp_question_list](cMalloc(uint(CONFS * sizeof(tp_question))))
-      if redquestions == nil:
-         discard fflush(stdout)
-         discard fprintf(stderr,
-                           "Insufficient memory. Additional %ld KBytes needed\n",
-                           cast[clong](CONFS * sizeof(tp_question) div 1024))
-         exit(27)
-      conf = cast[ptr tp_confmat](cMalloc(uint(CONFS * sizeof(tp_confmat))))
-      if conf == nil:
-         discard printf("Not enough memory to store unavoidable set. Additional %ld KBytes needed.\n",
-                        cast[clong](CONFS * sizeof(tp_confmat) div 1024))
-         discard printf("Therefore cannot do isomorphism verification.\n")
-         discard fflush(stdout)
-      noconf = GetConf(conf, redquestions)
-      return false
 
    if print != 0: discard printf("Testing reducibility. Putting input axle on stack.\n")
    copyAxle(Astack[0], A)
@@ -679,9 +626,8 @@ proc reduce*(A: ptr tp_axle; lineno: cint; print: cint): bool{.discardable.} =
             if image[j] != -1: discard printf(" %d(%d)", image[j], j)
             inc(j)
          discard printf("\n")
-      if conf != nil:
-         let currentConf = cast[ptr tp_confmat](cast[uint](conf) + uint(h) * uint(sizeof(tp_confmat)))
-         CheckIso(currentConf[], B, image, lineno)
+      if confLoaded:
+         CheckIso(conf[h], B, image, lineno)
       i = redring + 1
       while i <= redverts:
          v = image[i]

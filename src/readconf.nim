@@ -7,21 +7,17 @@ const
 type
    tp_confmat* = array[VERTS, array[DEG, clong]]
 
-proc fgets(s: cstring, n: cint, stream: FILE): cstring
-   {.importc, cdecl, header: "<stdio.h>".}
 proc printf(format: cstring): cint
    {.importc, cdecl, header: "<stdio.h>", varargs.}
 proc exit(status: cint): void
    {.importc, cdecl, header: "<stdlib.h>", noreturn.}
 
-proc readLine(F: FILE, s: var array[256, char]): bool =
-   let p = fgets(cast[cstring](addr s[0]), cint(s.len), F)
-   if p == nil:
-      return false
-   result = true
+proc readNextLine(F: var File, s: var string): bool =
+   s = ""
+   result = F.readLine(s)
 
-proc lineString(s: var array[256, char]): string =
-   result = $cast[cstring](addr s[0])
+proc lineString(s: var string): string =
+   result = s
 
 proc integers(s: string): seq[int] =
    for token in s.splitWhitespace():
@@ -35,14 +31,14 @@ proc readErr(n: int, name: string) =
       cint(n), name.cstring)
    exit(cint(57))
 
-proc ReadConf*(A: var tp_confmat, F: FILE, C: ptr clong): bool =
+proc ReadConf*(A: var tp_confmat, F: var File, coordinates: var openArray[clong], hasCoordinates: bool): bool =
    var
-      S, name: array[256, char]
+      S, name: string
       nameText = ""
       d, i, k, n, r, a, p: int
 
    while true:
-      if not readLine(F, name):
+      if not readNextLine(F, name):
          return true
       nameText = lineString(name)
       var start = 0
@@ -53,7 +49,7 @@ proc ReadConf*(A: var tp_confmat, F: FILE, C: ptr clong): bool =
          continue
       break
 
-   if not readLine(F, S):
+   if not readNextLine(F, S):
       discard printf("error on line 2 while reading %s\n", nameText.cstring)
       exit(cint(11))
    var vals = integers(lineString(S))
@@ -69,7 +65,7 @@ proc ReadConf*(A: var tp_confmat, F: FILE, C: ptr clong): bool =
          nameText.cstring, cint(VERTS - 1))
       exit(cint(17))
 
-   if not readLine(F, S):
+   if not readNextLine(F, S):
       discard printf("error on line 3 while reading %s\n", nameText.cstring)
       exit(cint(13))
    vals = integers(lineString(S))
@@ -80,7 +76,7 @@ proc ReadConf*(A: var tp_confmat, F: FILE, C: ptr clong): bool =
       A[0][4 + j] = clong(vals[j])
 
    for i in 1..n:
-      if not readLine(F, S):
+      if not readNextLine(F, S):
          discard printf("error while reading vertex %ld of %s\n",
             clong(i), nameText.cstring)
          exit(cint(14))
@@ -101,11 +97,11 @@ proc ReadConf*(A: var tp_confmat, F: FILE, C: ptr clong): bool =
       for j in 1..vals[1]:
          A[i][j] = clong(vals[j + 1])
 
-   if C != nil:
-      (cast[ptr UncheckedArray[clong]](C))[0] = clong(n)
+   if hasCoordinates:
+      coordinates[0] = clong(n)
    i = 1
    while i <= n:
-      if not readLine(F, S):
+      if not readNextLine(F, S):
          discard printf("error while reading coordinates of %s\n",
             nameText.cstring)
          exit(cint(17))
@@ -117,12 +113,12 @@ proc ReadConf*(A: var tp_confmat, F: FILE, C: ptr clong): bool =
          exit(cint(17))
       if k > 8:
          k = 8
-      if C != nil:
+      if hasCoordinates:
          for j in 0..<k:
-            (cast[ptr UncheckedArray[clong]](C))[i + j] = clong(vals[j])
+            coordinates[i + j] = clong(vals[j])
       i += k
 
-   if not readLine(F, S):
+   if not readNextLine(F, S):
       discard printf("No blank line following configuration %s\n",
          nameText.cstring)
       exit(cint(18))
@@ -197,5 +193,3 @@ proc ReadConf*(A: var tp_confmat, F: FILE, C: ptr clong): bool =
 
    result = false
 
-proc ReadConf*(A: ptr clong, F: FILE, C: ptr clong): bool =
-   ReadConf(cast[ptr tp_confmat](A)[], F, C)

@@ -13,11 +13,6 @@ type
       upp*: tp_vertices
 
 
-# ポインタを 1要素分 進めるヘルパープロシージャを定義すると便利
-proc      `+`*[T](p: ptr T, offset: int): ptr T = cast[ptr T](cast[uint](p) + uint(offset * T.sizeof))
-template `+=`*[T](p: ptr T, offset: int) = (p = p + offset)
-proc cMalloc*(size: uint): pointer               {.importc: "malloc", header: "<stdlib.h>".}
-proc cFree*(p: pointer)                          {.importc: "free",   header: "<stdlib.h>".}
 # proc cPrintf(            format: cstring): cint {.importc: "printf", header: "<stdio.h>", varargs.}
 
 
@@ -58,7 +53,7 @@ proc doFan*(deg: cint, i: cint, k: cint, adjmat: var tp_adjmat) =
    adjmat[e][b] = i
    adjmat[b][i] = e
 
-proc getAdjmat*(A: ptr tp_axle, adjmat: var tp_adjmat) =
+proc getAdjmat*(A: tp_axle, adjmat: var tp_adjmat) =
    let deg = A.low[0]
    var a, h, i: cint
 
@@ -79,13 +74,13 @@ proc getAdjmat*(A: ptr tp_axle, adjmat: var tp_adjmat) =
          doFan(deg, i, A.upp[i], adjmat)
       inc(i)
 
-proc copyAxle*(A: ptr tp_axle, B: ptr tp_axle) =
+proc copyAxle*(A: var tp_axle, B: tp_axle) =
    let deg5 = 5 * B.upp[0]
    for j in 0..deg5:
       A.low[j] = B.low[j]
       A.upp[j] = B.upp[j]
 
-proc printAxle*(A: ptr tp_axle) {.raises: [].} =
+proc printAxle*(A: tp_axle) {.raises: [].} =
    let deg = A.upp[0]
    try:
       for i in 1..(5 * deg):
