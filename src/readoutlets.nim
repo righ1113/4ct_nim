@@ -23,19 +23,19 @@ type
 ## whether r(T)=1 or r(T)=-1. The order of arguments X, Y determines sense
 ## (clockwise/counterclockwise).
 ## *******************************************************************
-proc doOutlet(A: tp_axle; number: cint; X: array[17, cint]; Y: array[17, cint]; z: array[17, cint];
-                     b: array[17, cint]; T: var tp_outlet; lineno: cint): bool =
+proc doOutlet(A: tp_axle, number: cint, X: array[17, cint], Y: array[17, cint], z: array[17, cint],
+                     b: array[17, cint], T: var tp_outlet, lineno: cint): bool =
    var
-      i: cint
-      j: cint
-      k: cint
-      phi: array[17, cint]
-      u: cint
-      v: cint
-      deg: cint
-   var adjmat: tp_adjmat
+      i:      cint
+      j:      cint
+      k:      cint
+      phi:    array[17, cint]
+      u:      cint
+      v:      cint
+      deg:    cint = A.low[0]
+      adjmat: tp_adjmat
+
    getAdjmat(A, adjmat)
-   deg = A.low[0]
    T.nolines = z[0] - 1
    T.number = number
    i = 0
@@ -98,7 +98,7 @@ proc doOutlet(A: tp_axle; number: cint; X: array[17, cint]; Y: array[17, cint]; 
 ## of outlets constructed. The array outlet must be already allocated and
 ## of size >=MAXOUTLET.
 ## ***********************************************************************
-proc readOutlets*(A: tp_axle; outlet: var openArray[tp_outlet]): cint =
+proc readOutlets*(A: tp_axle, outlet: var openArray[tp_outlet]): cint =
    var
       lineno: cint
       n: cint
@@ -117,9 +117,9 @@ proc readOutlets*(A: tp_axle; outlet: var openArray[tp_outlet]): cint =
 
    ##  size of M(T) or -1 if there is no T
    outletIndex = 0
-   norules = 0
-   nouts = 0
-   lineno = 1
+   norules     = 0
+   nouts       = 0
+   lineno      = 1
    var file: File
    try:
       file = open(RULEFILE, fmRead)

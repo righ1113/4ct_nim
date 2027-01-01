@@ -13,9 +13,9 @@ template INDUCHECK(aa, bb, cc: untyped) =
       error("Isomorphism not induced", lineno)
 
 const
-   UNAVSET = "data/unavoidable.txt"
-   CONFS = 640
-   MAXELIST = 134
+   UNAVSET   = "data/unavoidable.txt"
+   CONFS     = 640
+   MAXELIST  = 134
    MAXASTACK = 5
 
 type
@@ -35,7 +35,7 @@ type
 ## and Q[1].v to be the ring-size of L. Also sets Q[n+1].u=-1 to
 ## indicate end
 ## *******************************************************************
-proc GetQuestion(L: tp_confmat; Q: var tp_question) =
+proc GetQuestion(L: tp_confmat, Q: var tp_question) =
    var
       nverts: cint
       max: cint
@@ -210,7 +210,7 @@ proc Radius(L: tp_confmat) =
 ## a question for L and stores it in redquestions[i], and if conf!=NULL it
 ## stores L in conf[i].
 ## ********************************************************************
-proc GetConf(conf: var openArray[tp_confmat]; redquestions: var openArray[tp_question]): cint =
+proc GetConf(conf: var openArray[tp_confmat], redquestions: var openArray[tp_question]): cint =
    var
       noconf: cint
       currentConf: tp_confmat
@@ -244,7 +244,7 @@ proc GetConf(conf: var openArray[tp_confmat]; redquestions: var openArray[tp_que
 ## Verifies that image is an isomorphism between L and a well-positioned
 ## induced subconfiguration K of the skeleton of A
 ## *******************************************************************
-proc CheckIso(L: tp_confmat; A: var tp_axle; image: tp_vertices; lineno: cint) =
+proc CheckIso(L: tp_confmat, A: var tp_axle, image: tp_vertices, lineno: cint) =
    var
       i: cint
       u: cint
@@ -383,19 +383,19 @@ proc CheckIso(L: tp_confmat; A: var tp_axle; image: tp_vertices; lineno: cint) =
 ## ********************************************************************
 ##   rootedSubConf   See "subConf" below.
 ## *********************************************************************
-proc rootedSubConf(degree: tp_vertices; adjmat: tp_adjmat; question: tp_question; image: var tp_vertices; x: cint; y: cint; clockwise: cint): bool =
+proc rootedSubConf(degree: tp_vertices, adjmat: tp_adjmat, question: tp_question, image: var tp_vertices, x: cint, y: cint, clockwise: cint): bool =
    var
-      deg: cint
-      j: cint
-      w: cint
-   var used: array[CARTVERT, bool]
-   var qi: int
+      deg:  cint = degree[0]
+      j:    cint
+      w:    cint
+      used: array[CARTVERT, bool]
+      qi:   int
+
    j = 0
    while j < CARTVERT:
       used[j] = false
       image[j] = -1
       inc(j)
-   deg = degree[0]
    image[0] = clockwise
    image[question[0].z] = x
    image[question[1].z] = y
@@ -435,7 +435,7 @@ proc rootedSubConf(degree: tp_vertices; adjmat: tp_adjmat; question: tp_question
 ## into image, and sets image[0] to 1 if the isomorphism is orientation-
 ## preserving, and 0 if it is orientation-reversing.
 ## ********************************************************************
-proc subConf(adjmat: tp_adjmat; degree: tp_vertices; question: tp_question; edgelist: tp_edgelist; image: var tp_vertices): bool =
+proc subConf(adjmat: tp_adjmat, degree: tp_vertices, question: tp_question, edgelist: tp_edgelist, image: var tp_vertices): bool =
    var
       i: cint
       x: cint
@@ -457,13 +457,12 @@ proc subConf(adjmat: tp_adjmat; degree: tp_vertices; question: tp_question; edge
 ##   addToList   See "GetEdgeList" above.
 ## *********************************************************************
 ##  adds the pair u,v to edgelist
-proc addToList(edgelist: var tp_edgelist; u: cint; v: cint; degree: tp_vertices) =
+proc addToList(edgelist: var tp_edgelist, u: cint, v: cint, degree: tp_vertices) =
    var
-      a: cint
-      b: cint
+      a:     cint = degree[u]
+      b:     cint = degree[v]
       count: cint
-   a = degree[u]
-   b = degree[v]
+
    if (a >= b) and (b <= 8) and (a <= 11) and ((a <= 8) or (u == 0)):
       count = edgelist[a][b][0]
       if count + 2 >= MAXELIST:
@@ -494,17 +493,17 @@ proc addToList(edgelist: var tp_edgelist; u: cint; v: cint; degree: tp_vertices)
 ## adjacent vertices u,v of the skeleton of A with degrees a,b, respectively
 ## such that either a<=8 or u=0.
 ## *********************************************************************
-proc getEdgelist(A: tp_axle; edgelist: var tp_edgelist) =
+proc getEdgelist(A: tp_axle, edgelist: var tp_edgelist) =
    var
-      a: cint
-      b: cint
-      c: cint
-      d: cint
-      e: cint
-      h: cint
-      i: cint
-      deg: cint
-   deg = A.upp[0]
+      a:   cint
+      b:   cint
+      c:   cint
+      d:   cint
+      e:   cint
+      h:   cint
+      i:   cint
+      deg: cint = A.upp[0]
+
    a = 5
    while a <= 11:
       b = 5
@@ -557,20 +556,13 @@ proc getEdgelist(A: tp_axle; edgelist: var tp_edgelist) =
 ## *******************************************************************
 ## *******************************************************************
 var
-   naxles: cint
-   noconf: cint
-   conf: array[CONFS, tp_confmat]
-   confLoaded: bool
-   Astack: array[MAXASTACK, tp_axle]
-   B: tp_axle
+   naxles:       cint
+   noconf:       cint
+   conf:         array[CONFS, tp_confmat]
+   confLoaded:   bool
+   Astack:       array[MAXASTACK, tp_axle]
+   B:            tp_axle
    redquestions: array[CONFS, tp_question]
-
-## *******************************************************************
-## *******************************************************************
-proc reduceFree*() =
-   naxles = 0
-   noconf = 0
-   confLoaded = false
 
 ## *******************************************************************
 ##         reduce
@@ -580,21 +572,21 @@ proc reduceFree*() =
 ## If A!=NULL it tests reducibility of A as described in [D]
 ## *******************************************************************
 proc reduceInit*() =
-   naxles = 0
-   noconf = GetConf(conf, redquestions)
+   naxles     = 0
+   noconf     = GetConf(conf, redquestions)
    confLoaded = true
 
-proc reduce*(A: var tp_axle; lineno: cint; print: cint): bool{.discardable.} =
+proc reduce*(A: var tp_axle, lineno: cint, print: cint): bool{.discardable.} =
    var
-      h: cint
-      i: cint
-      j: cint
-      v: cint
-      redring: cint
+      h:        cint
+      i:        cint
+      j:        cint
+      v:        cint
+      redring:  cint
       redverts: cint
-   var edgelist: tp_edgelist
-   var adjmat: tp_adjmat
-   var image: tp_vertices
+      edgelist: tp_edgelist
+      adjmat:   tp_adjmat
+      image:    tp_vertices
 
    if print != 0: discard printf("Testing reducibility. Putting input axle on stack.\n")
    copyAxle(Astack[0], A)
@@ -616,7 +608,7 @@ proc reduce*(A: var tp_axle; lineno: cint; print: cint): bool{.discardable.} =
          return false
 
       redverts = redquestions[h][1].u
-      redring = redquestions[h][1].v
+      redring  = redquestions[h][1].v
       ##  the above are no vertices and ring-size of free completion of K
       ##  could not use conf[h][0][0], because conf may be NULL
       if print != 0:
@@ -626,8 +618,7 @@ proc reduce*(A: var tp_axle; lineno: cint; print: cint): bool{.discardable.} =
             if image[j] != -1: discard printf(" %d(%d)", image[j], j)
             inc(j)
          discard printf("\n")
-      if confLoaded:
-         CheckIso(conf[h], B, image, lineno)
+      if confLoaded: CheckIso(conf[h], B, image, lineno)
       i = redring + 1
       while i <= redverts:
          v = image[i]

@@ -61,7 +61,6 @@ proc main() =
    for i in 1..(5 * deg): (axles[0].low[i], axles[0].upp[i]) = (5.cint, INFTY.cint)
    checkHubcap(axles[0], "", 0)
    reduceInit()
-   defer: reduceFree() # malloc() を解放しているのではなく、いくつかの変数値を 0クリア しているだけ
 
    # for(line, (case(SRHC) |> delSym())) read presentation file
    for line in lines(TACNAME[deg]):
@@ -266,7 +265,7 @@ proc checkSymmetry(S: string, A: var tp_axle, sym: openArray[tp_outlet], nosym: 
    if epsilon == 0:
       if not outletForced(A, sym[ii], k + 1):                                              error("Invalid symmetry", lineno)
    else:
-      if not reflForced(A, sym[ii], k + 1):                                                error("Invalid reflected symmetry", lineno)
+      if not   reflForced(A, sym[ii], k + 1):                                              error("Invalid reflected symmetry", lineno)
 
 # *******************************************************************
 #             outletForced
