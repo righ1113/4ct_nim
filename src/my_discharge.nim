@@ -31,7 +31,7 @@ template skipSpaces(text: string, index: int) =
    while index < text.len and text[index]    in {' ', '\t'}: index += 1
 template skipSpacesN(text: string, index: int) =
    while index < text.len and text[index] notin {' ', '\t'}: index += 1
-proc commandText(text: string): string =
+func commandText(text: string): string =
    var index = 0
    skipSpaces(text, index); skipSpacesN(text, index); skipSpaces(text, index)
    if index < text.len: result = text[index..^1]
