@@ -100,8 +100,6 @@ proc doOutlet(A: tp_axle; number: cint; X: array[17, cint]; Y: array[17, cint]; 
 ## ***********************************************************************
 proc readOutlets*(A: tp_axle; outlet: var openArray[tp_outlet]): cint =
    var
-      ch: cstring
-   var
       lineno: cint
       n: cint
       nouts: cint
@@ -134,11 +132,8 @@ proc readOutlets*(A: tp_axle; outlet: var openArray[tp_outlet]): cint =
    while lineIndex < ruleLines.len:
       var line = ruleLines[lineIndex]
       inc(lineIndex)
-      ch = line.cstring
-      while ch[0] == ' ' or ch[0] == '\t':
-         ## ignored statement
-         ch = cast[cstring](cast[uint](ch) + 1)
-      if ch[0] == '#' or ch[0] == '\\' or ch[0] == '\n' or ch[0] == '\x00':
+      let stripped = line.strip(chars={' ', '\t', '\r', '\n'})
+      if stripped.len == 0 or stripped[0] == '#' or stripped[0] == '\\':
          inc(lineno)
          continue
       inc(norules)
@@ -175,10 +170,6 @@ proc readOutlets*(A: tp_axle; outlet: var openArray[tp_outlet]): cint =
          line = ruleLines[lineIndex] # 追加読み
          inc(lineIndex)
          inc(lineno)
-         ch = line.cstring
-         while ch[0] == ' ' or ch[0] == '\t':
-            ## ignored statement
-            ch = cast[cstring](cast[uint](ch) + 1)
          n = 2
          var vertices = line.splitWhitespace()
          if vertices.len mod 2 != 0:
