@@ -197,9 +197,8 @@ proc checkCondition(cond: var array[MAXLEV + 1, tp_cond], S: string, axles: var 
    sym: var openArray[tp_outlet], nosym: var cint, lev: cint, lineno: cint) =
    let deg: cint = axles[lev].low[0]
    var
-      i, j:        cint
-      good:        bool = true
-      outletIndex: cint
+      i, j: cint
+      good: bool = true
 
    # set(A, (A+1))
    var nValue, mValue: int
@@ -224,13 +223,12 @@ proc checkCondition(cond: var array[MAXLEV + 1, tp_cond], S: string, axles: var 
    if good:
       # remember symmetry
       if nosym >= MAXSYM:                                           error("Too many symmetries", lineno)
-      outletIndex = nosym
-      nosym += 1
-      (sym[outletIndex].number, sym[outletIndex].value, sym[outletIndex].nolines) = (lineno, 1.cint, lev + 1)
+      (sym[nosym].number, sym[nosym].value, sym[nosym].nolines) = (lineno, 1.cint, lev + 1)
       for i in 0..lev:
-         sym[outletIndex].pos[i] = cond[i].n
-         if cond[i].m > 0: (sym[outletIndex].low[i], sym[outletIndex].upp[i]) = (cond[i].m, INFTY.cint)
-         else:             (sym[outletIndex].low[i], sym[outletIndex].upp[i]) = (5.cint,    -cond[i].m)
+         sym[nosym].pos[i] = cond[i].n
+         if cond[i].m > 0: (sym[nosym].low[i], sym[nosym].upp[i]) = (cond[i].m, INFTY.cint)
+         else:             (sym[nosym].low[i], sym[nosym].upp[i]) = (5.cint,    -cond[i].m)
+      nosym += 1
 
    # set(cond)
    (cond[lev].n, cond[lev].m, cond[lev + 1].n, cond[lev + 1].m) = (n, m, 0.cint, 0.cint)
