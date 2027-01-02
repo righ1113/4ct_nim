@@ -7,11 +7,6 @@ const
 type
    tp_confmat* = array[VERTS, array[DEG, clong]]
 
-proc printf(format: cstring): cint
-   {.importc, cdecl, header: "<stdio.h>", varargs.}
-proc exit(status: cint): void
-   {.importc, cdecl, header: "<stdlib.h>", noreturn.}
-
 proc readNextLine(F: var File, s: var string): bool =
    s = ""
    result = F.readLine(s)
@@ -27,9 +22,8 @@ proc integers(s: string): seq[int] =
          break
 
 proc readErr(n: int, name: string) =
-   discard printf("error %d while reading configuration %s\n",
-      cint(n), name.cstring)
-   exit(cint(57))
+   echo "error ", n, " while reading configuration ", name
+   quit(cint(57))
 
 proc ReadConf*(A: var tp_confmat, F: var File, coordinates: var openArray[clong], hasCoordinates: bool): bool =
    var
@@ -50,50 +44,45 @@ proc ReadConf*(A: var tp_confmat, F: var File, coordinates: var openArray[clong]
       break
 
    if not readNextLine(F, S):
-      discard printf("error on line 2 while reading %s\n", nameText.cstring)
-      exit(cint(11))
+      echo "error on line 2 while reading ", nameText
+      quit(cint(11))
    var vals = integers(lineString(S))
    if vals.len != 4:
-      discard printf("error on line 2 while reading %s\n", nameText.cstring)
-      exit(cint(11))
+      echo "error on line 2 while reading ", nameText
+      quit(cint(11))
    for j, value in vals:
       A[0][j] = clong(value)
    n = vals[0]
    r = vals[1]
    if n >= VERTS:
-      discard printf("%s has more than %d vertices\n",
-         nameText.cstring, cint(VERTS - 1))
-      exit(cint(17))
+      echo nameText, " has more than ", VERTS - 1, " vertices"
+      quit(cint(17))
 
    if not readNextLine(F, S):
-      discard printf("error on line 3 while reading %s\n", nameText.cstring)
-      exit(cint(13))
+      echo "error on line 3 while reading ", nameText
+      quit(cint(13))
    vals = integers(lineString(S))
    if vals.len < 1 or 2 * vals[0] + 1 != vals.len:
-      discard printf("error on line 3 while reading %s\n", nameText.cstring)
-      exit(cint(13))
+      echo "error on line 3 while reading ", nameText
+      quit(cint(13))
    for j in 0..<vals.len:
       A[0][4 + j] = clong(vals[j])
 
    for i in 1..n:
       if not readNextLine(F, S):
-         discard printf("error while reading vertex %ld of %s\n",
-            clong(i), nameText.cstring)
-         exit(cint(14))
+         echo "error while reading vertex ", i, " of ", nameText
+         quit(cint(14))
       vals = integers(lineString(S))
       if vals.len < 2 or i != vals[0]:
-         discard printf("error while reading vertex %ld of %s\n",
-            clong(i), nameText.cstring)
-         exit(cint(14))
+         echo "error while reading vertex ", i, " of ", nameText
+         quit(cint(14))
       A[i][0] = clong(vals[1])
       if vals[1] >= DEG:
-         discard printf("Vertex degree larger than %d in %s\n",
-            cint(DEG - 1), nameText.cstring)
-         exit(cint(14))
+         echo "Vertex degree larger than ", DEG - 1, " in ", nameText
+         quit(cint(14))
       if vals.len - 2 < vals[1]:
-         discard printf("error while reading neighbour %ld of %ld of %s\n",
-            clong(vals.len - 1), clong(i), nameText.cstring)
-         exit(cint(15))
+         echo "error while reading neighbour ", vals.len - 1, " of ", i, " of ", nameText
+         quit(cint(15))
       for j in 1..vals[1]:
          A[i][j] = clong(vals[j + 1])
 
@@ -102,15 +91,13 @@ proc ReadConf*(A: var tp_confmat, F: var File, coordinates: var openArray[clong]
    i = 1
    while i <= n:
       if not readNextLine(F, S):
-         discard printf("error while reading coordinates of %s\n",
-            nameText.cstring)
-         exit(cint(17))
+         echo "error while reading coordinates of ", nameText
+         quit(cint(17))
       vals = integers(lineString(S))
       k = vals.len
       if k == 0:
-         discard printf("error while reading coordinates of %s\n",
-            nameText.cstring)
-         exit(cint(17))
+         echo "error while reading coordinates of ", nameText
+         quit(cint(17))
       if k > 8:
          k = 8
       if hasCoordinates:
@@ -119,18 +106,16 @@ proc ReadConf*(A: var tp_confmat, F: var File, coordinates: var openArray[clong]
       i += k
 
    if not readNextLine(F, S):
-      discard printf("No blank line following configuration %s\n",
-         nameText.cstring)
-      exit(cint(18))
+      echo "No blank line following configuration ", nameText
+      quit(cint(18))
    var blank = lineString(S)
    var blankStart = 0
    while blankStart < blank.len and blank[blankStart] in {' ', '\t'}:
       inc(blankStart)
    blank = blank[blankStart..^1]
    if blank.len > 0 and blank[0] != '\n':
-      discard printf("No blank line following configuration %s\n",
-         nameText.cstring)
-      exit(cint(18))
+      echo "No blank line following configuration ", nameText
+      quit(cint(18))
 
    if r < 2 or n <= r:
       readErr(1, nameText)
