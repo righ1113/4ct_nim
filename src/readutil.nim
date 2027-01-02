@@ -81,28 +81,26 @@ proc copyAxle*(A: var tp_axle, B: tp_axle) =
 
 proc printAxle*(A: tp_axle) {.raises: [].} =
    let deg = A.upp[0]
+   var output = ""
 
    try:
       for i in 1..(5 * deg):
          if A.low[i] == 5 and A.upp[i] == INFTY:
             continue
-         stdout.write(" ", i, ":", A.low[i])
+         output.add(" " & $i & ":" & $A.low[i])
          if A.low[i] != A.upp[i]:
             if A.upp[i] == INFTY:
-               stdout.write("+")
+               output.add("+")
             else:
-               stdout.write(A.upp[i])
-         stdout.write(" ")
-      stdout.write("\n")
-      flushFile(stdout)
+               output.add($A.upp[i])
+         output.add(" ")
+      echo output
    except IOError:
       discard
 
 proc error*(message: cstring, lineno: cint) {.noreturn, raises: [].} =
    try:
-      flushFile(stdout)
-      stderr.write($message, " on line ", lineno, "\n")
-      flushFile(stderr)
+      echo $message, " on line ", lineno
    except IOError:
       discard
    quit(cint(lineno))
