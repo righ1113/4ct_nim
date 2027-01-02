@@ -197,14 +197,14 @@ proc checkCondition(cond: var array[MAXLEV + 1, tp_cond], S: string, axles: var 
    sym: var openArray[tp_outlet], nosym: var cint, lev: cint, lineno: cint) =
    let deg: cint = axles[lev].low[0]
    var
-      n, m, i, j:  cint
+      i, j:        cint
       good:        bool = true
       outletIndex: cint
 
    # set(A, (A+1))
    var nValue, mValue: int
    if not scanf($S, "C$s$i$s$i$s$." , nValue, mValue):              error("Syntax error", lineno)
-   (n, m) = (nValue.cint, mValue.cint)
+   let (n, m) = (nValue.cint, mValue.cint)
    if n < 1 or n > 5 * deg:                                         error("Invalid vertex in condition", lineno)
    if m < -8 or m > 9 or (m > -5 and m < 6):                        error("Invalid condition", lineno)
    j = (n - 1) div deg
@@ -239,14 +239,12 @@ proc checkCondition(cond: var array[MAXLEV + 1, tp_cond], S: string, axles: var 
 #  checkSymmetry() = if(error())*2 |> (for(i) |> if(error())) |> if(error())*2
 # ***********************************************************************
 proc checkSymmetry(S: string, A: var tp_axle, sym: openArray[tp_outlet], nosym: cint, lineno: cint) =
-   var
-      k, epsilon, level, line: cint
-      ii:                      cint = nosym
+   var ii: cint = nosym
 
    # if(error())*2
    var kValue, epsilonValue, levelValue, lineValue: int
    if not scanf($S, "S$s$i$s$i$s$i$s$i$s$.", kValue, epsilonValue, levelValue, lineValue): error("Syntax error", lineno)
-   (k, epsilon, level, line) = (kValue.cint, epsilonValue.cint, levelValue.cint, lineValue.cint)
+   let (k, epsilon, level, line) = (kValue.cint, epsilonValue.cint, levelValue.cint, lineValue.cint)
    if k < 0 or k > A.low[0] or epsilon < 0 or epsilon > 1:                                 error("Illegal symmetry", lineno)
 
    # (for(i) |> if(error()))
