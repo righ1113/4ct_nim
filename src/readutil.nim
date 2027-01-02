@@ -12,9 +12,7 @@ type
       low*: tp_vertices
       upp*: tp_vertices
 
-
 # proc cPrintf(            format: cstring): cint {.importc: "printf", header: "<stdio.h>", varargs.}
-
 
 proc doFan*(deg: cint, i: cint, k: cint, adjmat: var tp_adjmat) =
    var
@@ -76,12 +74,14 @@ proc getAdjmat*(A: tp_axle, adjmat: var tp_adjmat) =
 
 proc copyAxle*(A: var tp_axle, B: tp_axle) =
    let deg5 = 5 * B.upp[0]
+
    for j in 0..deg5:
       A.low[j] = B.low[j]
       A.upp[j] = B.upp[j]
 
 proc printAxle*(A: tp_axle) {.raises: [].} =
    let deg = A.upp[0]
+
    try:
       for i in 1..(5 * deg):
          if A.low[i] == 5 and A.upp[i] == INFTY:

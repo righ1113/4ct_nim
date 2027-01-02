@@ -192,4 +192,3 @@ proc ReadConf*(A: var tp_confmat, F: var File, coordinates: var openArray[clong]
             readErr(7, nameText)
 
    result = false
-

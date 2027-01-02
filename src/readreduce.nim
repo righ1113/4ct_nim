@@ -1,5 +1,4 @@
-import
-   readutil, readconf
+import readutil, readconf
 
 proc printf(format: cstring): cint {.importc, cdecl, header: "<stdio.h>", varargs.}
 proc fprintf(stream: FILE; format: cstring): cint {.importc, cdecl, header: "<stdio.h>", varargs.}
@@ -9,8 +8,7 @@ var stdout {.importc, header: "<stdio.h>".}: FILE
 var stderr {.importc, header: "<stdio.h>".}: FILE
 
 template INDUCHECK(aa, bb, cc: untyped) =
-   if aa and bb and cc != 1:
-      error("Isomorphism not induced", lineno)
+   if aa and bb and cc != 1: error("Isomorphism not induced", lineno)
 
 const
    UNAVSET   = "data/unavoidable.txt"
@@ -27,7 +25,6 @@ type
    tp_question = array[VERTS, tp_query]
    tp_edgelist = array[12, array[9, array[MAXELIST, cint]]]
 
-
 ## *******************************************************************
 ##         GetQuestion
 ## Computes a question Q=(Q[0],Q[1],...,Q[n]) for L. Moreover, sets
@@ -37,28 +34,13 @@ type
 ## *******************************************************************
 proc GetQuestion(L: tp_confmat, Q: var tp_question) =
    var
-      nverts: cint
-      max: cint
-      ring: cint
-      found: array[VERTS, bool]
+      nverts: cint = cint(L[0][0])
+      ring:   cint = cint(L[0][1])
+      found:  array[VERTS, bool]
    var
-      d: cint
-      g: cint
-      h: cint
-      i: cint
-      j: cint
-      r: cint
-      t: cint
-      u: cint
-      v: cint
-      w: cint
-      best: cint
-      secondbest: cint
-      nfound: cint
-      search: cint
-   nverts = cint(L[0][0])
+      max, d, g, h, i, j, r, t, u, v, w, best, secondbest, nfound, search: cint
+
    Q[1].u = nverts
-   ring = cint(L[0][1])
    Q[1].v = ring
    v = 0
    while v <= nverts:
@@ -164,20 +146,16 @@ proc GetQuestion(L: tp_confmat, Q: var tp_question) =
 ## **********************************************************************
 proc Radius(L: tp_confmat) =
    var
-      i: cint
-      j: cint
-      u: cint
-      v: cint
-      verts: cint
-      ring: cint
-   var reached: array[CARTVERT, bool]
-   verts = cint(L[0][0])
-   ring = cint(L[0][1])
+      nverts:     cint = cint(L[0][0])
+      ring:       cint = cint(L[0][1])
+      i, j, u, v: cint
+      reached:    array[CARTVERT, bool]
+
    u = ring + 1
-   while u <= verts:
+   while u <= nverts:
       ##  u is a candidate for a center
       v = ring + 1
-      while v <= verts:
+      while v <= nverts:
          reached[v] = false
          inc(v)
       reached[u] = true
@@ -192,12 +170,10 @@ proc Radius(L: tp_confmat) =
                inc(j)
          inc(i)
       v = ring + 1
-      while v <= verts:
-         if not reached[v]:
-            break
+      while v <= nverts:
+         if not reached[v]: break
          inc(v)
-      if v == verts + 1:
-         return
+      if v == nverts + 1: return
       inc(u)
    discard fflush(stdout)
    discard fprintf(stderr, "A configuration does not have radius at most two\n")
@@ -212,10 +188,11 @@ proc Radius(L: tp_confmat) =
 ## ********************************************************************
 proc GetConf(conf: var openArray[tp_confmat], redquestions: var openArray[tp_question]): cint =
    var
-      noconf: cint
-      currentConf: tp_confmat
+      noconf:           cint
+      currentConf:      tp_confmat
       dummyCoordinates: array[1, clong]
-   var F: File
+      F:                File
+
    try:
       F = open(UNAVSET, fmRead)
    except IOError:
@@ -245,33 +222,17 @@ proc GetConf(conf: var openArray[tp_confmat], redquestions: var openArray[tp_que
 ## induced subconfiguration K of the skeleton of A
 ## *******************************************************************
 proc CheckIso(L: tp_confmat, A: var tp_axle, image: tp_vertices, lineno: cint) =
+   let
+      deg   = A.low[0]
+      verts = cint(L[0][0])
+      ring  = cint(L[0][1])
    var
-      i: cint
-      u: cint
-      v: cint
-      w: cint
-      x: cint
-      y: cint
-      fu: cint
-      deg: cint
+      i, u, v, w, x, y, fu, d, h, a, b, c, e: cint
       worried: bool
-      verts: cint
-      ring: cint
-      d: cint
-      h: cint
-      a: cint
-      b: cint
-      c: cint
-      e: cint
-   var used: array[CARTVERT, bool]
-   var
-      X: tp_adjmat
-      adjmat: tp_adjmat
-   deg = A.low[0]
-   verts = cint(L[0][0])
-   ##  no verts of free completion of L
-   ring = cint(L[0][1])
-   ##  ring-size of L
+      used:    array[CARTVERT, bool]
+      X:       tp_adjmat
+      adjmat:  tp_adjmat
+
    getAdjmat(A, adjmat)
    u = 0
    while u <= 5 * deg:
@@ -384,10 +345,9 @@ proc CheckIso(L: tp_confmat, A: var tp_axle, image: tp_vertices, lineno: cint) =
 ##   rootedSubConf   See "subConf" below.
 ## *********************************************************************
 proc rootedSubConf(degree: tp_vertices, adjmat: tp_adjmat, question: tp_question, image: var tp_vertices, x: cint, y: cint, clockwise: cint): bool =
+   let deg: cint = degree[0]
    var
-      deg:  cint = degree[0]
-      j:    cint
-      w:    cint
+      j, w: cint
       used: array[CARTVERT, bool]
       qi:   int
 
@@ -437,11 +397,9 @@ proc rootedSubConf(degree: tp_vertices, adjmat: tp_adjmat, question: tp_question
 ## ********************************************************************
 proc subConf(adjmat: tp_adjmat, degree: tp_vertices, question: tp_question, edgelist: tp_edgelist, image: var tp_vertices): bool =
    var
-      i: cint
-      x: cint
-      y: cint
-      pedge: array[MAXELIST, cint]
-   pedge = edgelist[question[0].xi][question[1].xi]
+      i, x, y: cint
+      pedge:   array[MAXELIST, cint] = edgelist[question[0].xi][question[1].xi]
+
    i = 1
    while i <= pedge[0]:
       x = pedge[i]
@@ -494,15 +452,9 @@ proc addToList(edgelist: var tp_edgelist, u: cint, v: cint, degree: tp_vertices)
 ## such that either a<=8 or u=0.
 ## *********************************************************************
 proc getEdgelist(A: tp_axle, edgelist: var tp_edgelist) =
+   let deg: cint = A.upp[0]
    var
-      a:   cint
-      b:   cint
-      c:   cint
-      d:   cint
-      e:   cint
-      h:   cint
-      i:   cint
-      deg: cint = A.upp[0]
+      a, b, c, d, e, h, i: cint
 
    a = 5
    while a <= 11:
@@ -578,15 +530,10 @@ proc reduceInit*() =
 
 proc reduce*(A: var tp_axle, lineno: cint, print: cint): bool{.discardable.} =
    var
-      h:        cint
-      i:        cint
-      j:        cint
-      v:        cint
-      redring:  cint
-      redverts: cint
-      edgelist: tp_edgelist
-      adjmat:   tp_adjmat
-      image:    tp_vertices
+      h, i, j, v, redverts, redring: cint
+      edgelist:                      tp_edgelist
+      adjmat:                        tp_adjmat
+      image:                         tp_vertices
 
    if print != 0: discard printf("Testing reducibility. Putting input axle on stack.\n")
    copyAxle(Astack[0], A)

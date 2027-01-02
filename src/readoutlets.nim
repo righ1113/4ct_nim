@@ -16,7 +16,6 @@ type
       low*:     array[17, cint]
       upp*:     array[17, cint]
 
-
 ## *******************************************************************
 ##         doOutlet
 ## Creates one outlet T from input data. The sign of "number" determines
@@ -25,15 +24,11 @@ type
 ## *******************************************************************
 proc doOutlet(A: tp_axle, number: cint, X: array[17, cint], Y: array[17, cint], z: array[17, cint],
                      b: array[17, cint], T: var tp_outlet, lineno: cint): bool =
+   let deg: cint = A.low[0]
    var
-      i:      cint
-      j:      cint
-      k:      cint
-      phi:    array[17, cint]
-      u:      cint
-      v:      cint
-      deg:    cint = A.low[0]
-      adjmat: tp_adjmat
+      i, j, k, u, v: cint
+      phi:           array[17, cint]
+      adjmat:        tp_adjmat
 
    getAdjmat(A, adjmat)
    T.nolines = z[0] - 1
@@ -100,17 +95,10 @@ proc doOutlet(A: tp_axle, number: cint, X: array[17, cint], Y: array[17, cint], 
 ## ***********************************************************************
 proc readOutlets*(A: tp_axle, outlet: var openArray[tp_outlet]): cint =
    var
-      lineno: cint
-      n: cint
-      nouts: cint
-      number: cint
-      i: cint
-      norules: cint
-   var
+      lineno, n, nouts, number, i, norules, outletIndex: cint
       z: array[17, cint]
       b: array[17, cint]
    ##  input data
-   var outletIndex: cint
    var U: array[17, cint] = [0, 0, 0, 1, 0, 3, 2, 1, 4, 3, 8, 3, 0, 0, 5, 6, 15]
    var V: array[17, cint] = [0, 0, 1, 0, 2, 0, 1, 3, 2, 5, 2, 9, 4, 12, 0, 1, 1]
    n = -1
