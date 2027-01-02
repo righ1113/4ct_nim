@@ -120,9 +120,7 @@ proc checkHubcap(A: var tp_axle, str: string, lineno: cint) =
       if i > MAXVAL:                                                     error("Too many hubcap elements", lineno)
       var xValue, yValue, vValue: int
       if not scanf(ch[index..^1], "($i,$i,$i)", xValue, yValue, vValue): error("Syntax error", lineno)
-      x[i] = xValue.cint
-      y[i] = yValue.cint
-      v[i] = vValue.cint
+      (x[i], y[i], v[i]) = (xValue.cint, yValue.cint, vValue.cint)
       skipSpacesN(ch, index); skipSpaces(ch, index)
       i += 1
    x[0] = cint(i - 1)
@@ -206,8 +204,7 @@ proc checkCondition(cond: var array[MAXLEV + 1, tp_cond], S: string, axles: var 
    # set(A, (A+1))
    var nValue, mValue: int
    if not scanf($S, "C$s$i$s$i$s$." , nValue, mValue):              error("Syntax error", lineno)
-   n = nValue.cint
-   m = mValue.cint
+   (n, m) = (nValue.cint, mValue.cint)
    if n < 1 or n > 5 * deg:                                         error("Invalid vertex in condition", lineno)
    if m < -8 or m > 9 or (m > -5 and m < 6):                        error("Invalid condition", lineno)
    j = (n - 1) div deg
@@ -249,10 +246,7 @@ proc checkSymmetry(S: string, A: var tp_axle, sym: openArray[tp_outlet], nosym: 
    # if(error())*2
    var kValue, epsilonValue, levelValue, lineValue: int
    if not scanf($S, "S$s$i$s$i$s$i$s$i$s$.", kValue, epsilonValue, levelValue, lineValue): error("Syntax error", lineno)
-   k       = kValue      .cint
-   epsilon = epsilonValue.cint
-   level   = levelValue  .cint
-   line    = lineValue   .cint
+   (k, epsilon, level, line) = (kValue.cint, epsilonValue.cint, levelValue.cint, lineValue.cint)
    if k < 0 or k > A.low[0] or epsilon < 0 or epsilon > 1:                                 error("Illegal symmetry", lineno)
 
    # (for(i) |> if(error()))
